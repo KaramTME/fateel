@@ -45,7 +45,7 @@ def pedestal(i, ap, top, W, H, ax, ay, tall=False):
     for j in range(n):
         a = [3.6, 4.15, 4.7, 5.3, 5.85, 2.9, .2, 3.3, 6.0][j] + r.uniform(-.12, .12) + i * .05; q = ap * r.uniform(1.04, 1.17); R0 = r.uniform(5, 8.5) * (ap / 33); s.add(6, 'basalt', (math.cos(a) * q, math.sin(a) * q * .95, top * (r.uniform(.18, .62) if not tall else r.uniform(.12, .5))), (R0, .95, .4), r0=1, seed=r.randint(1, 99), x=r.uniform(-.5, .5))
     a = [5.55, 3.75, 5.75, 3.6, 5.6, 3.9, 5.7, 3.7][i % 8]; accent(s, r, i, math.cos(a) * ap * 1.12, math.sin(a) * ap * 1.0, top * .42)
-    return s.draw(W, H, ax, ay, gain=.9, dith=.3, mossy={'basalt': .12, 'ped': -.12}), ax, ay
+    return s.draw(W, H, ax, ay, gain=.8, dith=.3, mossy={'basalt': .12, 'ped': -.12}), ax, ay
 def platforms():
     for i in range(8):
         put(f'platform/{i}', *pedestal(i, 34, 27, 116, 86, 58, 50)); put(f'platform/s{i}', *pedestal(i, 27, 19, 92, 68, 46, 40))
@@ -56,7 +56,7 @@ def columns():
         W = int(rx * 2 + cs * 1.6 + 24); H = int((h * 1.1 + ry * 2 + cs) * .72 + 14); ay = H - int((ry + cs * .5) * .71) - 5
         r = random.Random(i); 
         for _ in range(5): a = r.uniform(3.6, 5.8); s.ball(r.choice(['coralv', 'corala', 'shell']), (math.cos(a) * rx, math.sin(a) * ry * .95, r.uniform(4, 22)), r.uniform(2, 4))
-        put(f'column/{i}', s.draw(W, H, W / 2, ay, mossy={'basalt': .2}), W // 2, ay)
+        put(f'column/{i}', s.draw(W, H, W / 2, ay, gain=1.3, mossy={'basalt': .1}), W // 2, ay)
 def rocks():
     for i in range(8):
         r = random.Random(100 + i); k = [1.5, 1.15, .9, .7, .52, .4, 1.25, .8][i]; s = Sculpt(); a = 26 * k
@@ -124,12 +124,12 @@ def far():
         while x < W:
             if g <= 0: g = r.randint(3, 8); e = abs(x - 480) / 480; peak = [.42, .30, .16][i] + e ** 1.3 * [.5, .62, .75][i] * r.uniform(.55, 1.1) + r.uniform(-.06, .2); mid = g / 2; full = g; 
             if r.random() < .12: x += r.uniform(6, 30) * (1 + i * .4); g = 0; continue
-            w = r.uniform(7, 17) * [1, 1.25, 1.5][i]; k = 1 - abs(g - mid) / full * r.uniform(.5, 1.2); h = max(4, min(H - 3, H * peak * k)); g -= 1; x0, x1 = int(max(0, x)), int(min(W, x + w)); sl = r.choice([-1, 0, 1]) * r.uniform(.1, .35); prev = None
+            w = r.uniform(3.5, 8) * [1, 1.25, 1.5][i]; u = (full - g) / full; g -= .42; env = math.sin(min(1, u * 1.15 + .12) * math.pi) ** .55; h = max(3, min(H - 3, H * peak * env * r.uniform(.86, 1.04))); x0, x1 = int(max(0, x)), int(min(W, x + w)); sl = r.uniform(-.3, .3)
             for X in range(x0, x1):
-                y = int(H - h + (X - x) * sl); y = max(1, min(H - 1, y)); 
+                y = int(H - h + (X - x) * sl); y = max(1, min(H - 1, y))
                 if y < top[X]: top[X] = y
-                col = c[0] if X > x + w * .55 else c[1]; o[y:, X, :3] = col; o[y:, X, 3] = 255; o[y:y + 2 - i // 2, X, :3] = c[2]
-            x += w * r.uniform(.78, 1.02)
+                col = c[0] if X >= x1 - max(1, int(w * .4)) else c[1]; o[y:, X, :3] = col; o[y:, X, 3] = 255; o[y:y + 1, X, :3] = c[2]
+            x += w * .97
         for X in range(W): # rubble foot
             y = int(H - 4 - 5 * abs(math.sin(X * .05 + i) * math.sin(X * .023 + 1)) - 2 * (r.random() < .3)); 
             if y < top[X]: o[y:, X, :3] = c[0]; o[y:, X, 3] = 255
@@ -164,8 +164,8 @@ def vent_decal():
                 if 0 <= X < W and 0 <= Y < H: lev[Y, X] = max(lev[Y, X], (1 - abs(q) / (w + 1)) * min(1, l / 34 + .12))
             x += math.cos(a); y += math.sin(a) * .7; a += r.uniform(-.3, .3); l -= 1; w = max(.2, w * .985)
             if r.random() < .035 and l > 12: crack(x, y, a + r.choice([-1, 1]) * r.uniform(.5, 1.), l * .55, w * .6)
-    for k in range(6): a = k / 6 * 6.283 + r.uniform(-.5, .5); crack(W / 2 + math.cos(a) * 5, H / 2 + math.sin(a) * 3, a, r.uniform(16, 44), 1.5)
-    E = hx('060c22 0a1230 1c0f26 5c1320 b8302a f56a2c'); yy, xx = np.mgrid[0:H, 0:W]; core = 1 - np.hypot((xx - W / 2) / 9, (yy - H / 2) / 5.5); rr = np.hypot((xx - W / 2) / 60, (yy - H / 2) / 38); lev = np.maximum(lev * np.clip(1.15 - rr * .9, .12, 1), np.clip(core * 1.7, 0, 1))
+    for a, l, w in ((.12, 58, 2.4), (3.25, 64, 2.4), (.9, 24, 1.2), (3.9, 26, 1.2), (2.5, 22, 1.1), (5.6, 20, 1.1)): crack(W / 2 + math.cos(a) * 3, H / 2 + math.sin(a) * 2, a, l, w)
+    E = hx('060c22 0a1230 1c0f26 5c1320 b8302a f56a2c'); yy, xx = np.mgrid[0:H, 0:W]; core = 1 - np.hypot((xx - W / 2) / 13, (yy - H / 2) / 4.5); rr = np.hypot((xx - W / 2) / 60, (yy - H / 2) / 38); lev = np.maximum(lev * np.clip(1.15 - rr * .9, .12, 1), np.clip(core * 1.7, 0, 1))
     q = lev > .05; o[q, :3] = E[np.clip((lev[q] * 6).astype(int), 0, 5)]; o[q, 3] = 255; e[lev > .5] = o[lev > .5][:, :3]
     rim = np.roll(q, 1, 0) & ~q; o[rim] = (27, 87, 156, 255); put('decal/vent', (o, n, e), W // 2, H // 2)
 def bits():
@@ -192,7 +192,7 @@ def bits():
     SM = {'a': '0c0a1a', 'b': '1a1430', 'c': '2c2144', 'd': '413357'}
     put('bit/smoke', [g('', ['.cc.', 'cdcb', 'bccb', '.bb.'], SM), g('', ['..ccc..', '.cddcc.', 'cddccbb', 'cccccbb', '.bbcbb.', '..bbb..'], SM), g('', ['...cccc...', '.ccddccc..', '.cdddcccb.', 'cdddccccbb', 'ccccccbbbb', '.bcccbbbb.', '.bbbbbbb..', '...bbb....'], SM)], 3, 3)
 def blob():
-    o = np.zeros((17, 46, 4), np.uint8); yy, xx = np.mgrid[0:17, 0:46]; q = ((xx - 22.5) / 23) ** 2 + ((yy - 8) / 8.5) ** 2 < 1; o[q] = (8, 12, 30, 255); n = np.zeros((17, 46, 3), np.float32); n[..., 1] = n[..., 2] = .707; put('bit/blob', (o, n, np.zeros((17, 46, 3), np.uint8)), 23, 8)
+    o = np.zeros((17, 46, 4), np.uint8); yy, xx = np.mgrid[0:17, 0:46]; q = ((xx - 22.5) / 23) ** 2 + ((yy - 8) / 8.5) ** 2 < 1; o[q] = (24, 62, 116, 255); n = np.zeros((17, 46, 3), np.float32); n[..., 1] = n[..., 2] = .707; put('bit/blob', (o, n, np.zeros((17, 46, 3), np.uint8)), 23, 8)
 def pack(W=1024):
     fr = []
     for name, (F, ax, ay, fps) in SP.items():
@@ -207,7 +207,8 @@ def pack(W=1024):
     H = (y + 3) // 4 * 4; A = np.zeros((H, W, 4), np.uint8); N = np.zeros((H, W, 3), np.float32); E = np.zeros((H, W, 3), np.uint8); an = {}
     for f, (x, y) in zip(fr, pos): h, w = f[2].shape[:2]; A[y:y+h, x:x+w] = f[2]; N[y:y+h, x:x+w] = f[3]; E[y:y+h, x:x+w] = f[4]; an.setdefault(f[0], {})[f[1]] = [x, y, w, h, int(f[5]), int(f[6])]
     save8(OUT + 'world.png', A); save8(OUT + 'world_n.png', normals(N)); save8(OUT + 'world_e.png', E)
-    J = {'sheet': {'image': 'world.png', 'n': 'world_n.png', 'e': 'world_e.png', 'w': W, 'h': H}, 'anims': {k: {'fps': SP[k][3], 'frames': [v[i] for i in sorted(v)]} for k, v in an.items()}}
+    import hashlib; ver = hashlib.md5(b''.join(open(OUT + f, 'rb').read() for f in ('world.png', 'world_n.png', 'world_e.png', 'floor.png', 'floor_n.png', 'caustics.png'))).hexdigest()[:8]
+    J = {'v': ver, 'sheet': {'image': 'world.png', 'n': 'world_n.png', 'e': 'world_e.png', 'w': W, 'h': H}, 'anims': {k: {'fps': SP[k][3], 'frames': [v[i] for i in sorted(v)]} for k, v in an.items()}}
     json.dump(J, open(OUT + 'world.json', 'w'), separators=(',', ':')); print('world', W, H, len(fr))
 def caustics(S=128):
     """real caustics: photons refracted through a periodic wave surface, accumulated on a tile"""
@@ -222,6 +223,7 @@ def caustics(S=128):
 def build_floor():
     raw = np.concatenate([np.fromfile(T + f, np.float32) for f in ('fa.raw', 'fb.raw')]); raw.tofile(T + 'full.raw'); o, n, e = pix.floor(T + 'full.raw', 960); q = e.max(-1) > 0; o[q] = e[q]
     a = np.dstack([o, np.where(q, 0, 255)]).astype(np.uint8); a = np.dstack([o, np.full(q.shape, 255)]).astype(np.uint8)[..., :3]; save8(OUT + 'floor.png', a); nn = normals(n); nn[..., 2] = np.where(q, 255, 0); save8(OUT + 'floor_n.png', nn)
+    if os.path.exists(OUT + 'world.json'): import hashlib; J = json.load(open(OUT + 'world.json')); J['v'] = hashlib.md5(open(OUT + 'floor.png', 'rb').read()).hexdigest()[:8] + J.get('v', '')[:4]; json.dump(J, open(OUT + 'world.json', 'w'), separators=(',', ':'))
 if __name__ == '__main__':
     w = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if w in ('all', 'floor'): build_floor()

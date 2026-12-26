@@ -23,7 +23,7 @@ float wave(vec2 p){ float d=abs(length((p-uWave.xy)*vec2(1.,1.45))-uWave.z); ret
 vec3 lift(vec3 c){ float m=max(c.r,max(c.g,c.b)); return c/(m+.16); }
 // warm light on blue silt would turn grey: let most of it bounce off brightness alone
 vec3 bounce(vec3 c, float keep){ float m=dot(c,vec3(.25,.5,.25)); return mix(vec3(m/(m+.13))*1.02,lift(c),keep); }
-vec3 fogCol(float v){ return mix(vec3(.055,.17,.36),vec3(.02,.06,.16),clamp(v/260.,0.,1.)); }
+vec3 fogCol(float v){ return mix(vec3(.034,.115,.265),vec3(.02,.06,.16),clamp(v/260.,0.,1.)); }
 `;
 
 export const FULL_VERT = HEAD + `in vec2 aQ; uniform vec4 uFlip; void main(){ vec2 p=aQ*2.-1.; gl_Position=vec4(p.x,p.y*uFlip.x,0.,1.); }`;
@@ -36,7 +36,7 @@ void main(){
   if(v<0.){
     float t=clamp(px.y/uRes.z,0.,1.); c=mix(vec3(.030,.085,.21),vec3(.075,.225,.43),t*t);
     float cx=(px.x-uRes.x*.46)/uRes.x; c+=vec3(.05,.15,.2)*exp(-cx*cx*9.)*(1.-t*.55);
-    c*=.86+.3*texture(uCaus,vec2(px.x*.0016+uRes.w*.002,px.y*.0009),4.).r; c*=.75+.35*uAmb.x; c*=mix(.5,1.,smoothstep(.0,.85,t)); c=mix(c,fogCol(0.),smoothstep(.72,1.,t)*.9);
+    c*=.86+.3*texture(uCaus,vec2(px.x*.0016+uRes.w*.002,px.y*.0009),4.).r; c*=.75+.35*uAmb.x; c*=mix(.5,1.,smoothstep(.0,.85,t)); c=mix(c,fogCol(0.),smoothstep(.55,1.,t));
   } else {
     ivec2 tx=ivec2(int(px.x-floor(uRes.x*.5))+480,int(v)); vec3 alb=texelFetch(uFloor,clamp(tx,ivec2(0),ivec2(959,527)),0).rgb; vec4 nn=texelFetch(uFloorN,clamp(tx,ivec2(0),ivec2(959,527)),0);
     vec3 n; n.xy=nn.xy*2.-1.; n.z=sqrt(max(.05,1.-dot(n.xy,n.xy)));
@@ -52,13 +52,13 @@ void main(){
       vec2 a=(q0-q.xy)*vec2(1.,1.414), b=(lg-q.xy)*vec2(1.,1.414); float k=clamp(uPl2[i].x/max(lh,1.),0.,1.); b=mix(a,b,k); vec2 ab=b-a; float h=clamp(-dot(a,ab)/max(dot(ab,ab),.01),0.,1.); sh*=smoothstep(q.z*.72,q.z*1.08,length(a+ab*h)); }
     c*=occ; vec3 P=vec3(px,px.y); vec3 N=vec3(n.x,-n.y,n.z); 
     vec3 l0=vec3(0); { vec3 L=uLP[0].xyz-P; float d=length(L); float a=max(0.,1.-d/uLP[0].w); a=a*a*(1.+1.6*a); l0=uLC[0].rgb*uLC[0].a*a*max(0.,(dot(N,L/max(d,.01))+.12)/1.12); }
-    vec3 ls=lights(P,N,.12); ls+=l0*(sh-1.); c+=bounce(base,.3)*ls*mix(.4,1.,occ); 
+    vec3 ls=lights(P,N,.12); ls+=l0*(sh-1.); c*=mix(vec3(1.),vec3(.85,.42,.26),clamp((ls.r-ls.b)*1.7,0.,1.)); c+=bounce(base,.22)*ls*mix(.4,1.,occ); 
     if(nn.b>.5){ float pu=.55+.45*sin(uRes.w*1.3+g.x*.05+g.y*.07); c=alb*(.35+.65*pu); glow=.5*pu; }
     float w=wave(px); c+=lift(base)*uWaveC.rgb*w*(.25+ca*1.1); glow=max(glow,w*ca*.7);
     float sp=uSpot.w*(1.-smoothstep(uSpot.z*.75,uSpot.z,length((px-uSpot.xy)*vec2(1.,1.5)))); c+=base*sp*.75;
     float f=exp(-(v+4.*texture(uCaus,vec2(px.x*.011,.2),2.).r)/40.); c=mix(c,fogCol(0.),f); c=mix(c,c*vec3(.72,.82,1.),smoothstep(120.,480.,v)*.5);
   }
-  c+=uAmb.z*vec3(1.,.82,.55)*.5; o=vec4(c,1.-glow);
+  float fr=length((px-uLP[1].xy)*vec2(1.,1.3)); c+=uAmb.z*(vec3(.9,.42,.12)*exp(-fr/70.)+vec3(.10,.06,.03)); o=vec4(c,1.-glow);
 }`;
 
 /** One instanced quad per sprite; everything shares this shader. */
@@ -82,8 +82,10 @@ void main(){
     c=b*((.42+.36*da)*uAmb.x*v4.w+uAmb.y*ca*(.3+.7*da)*v4.w); c+=lift(b)*vec3(.09,.26,.32)*uAmb.y*ca*ca*.5*v4.w; c+=bounce(b,.72)*lights(P,N,.22)*(.35+.65*v4.w); if(v4.w<.7){ float rim=clamp(up*.8+(1.-n.z)*.7-.25+n.x*-.35,0.,1.); c+=vec3(.035,.17,.36)*rim*rim*.75*uAmb.x; }
     float w=wave(vec2(P2.x,ground))*(.35+abs(v5.w)); c+=lift(b)*uWaveC.rgb*w; glow=max(glow,w*abs(v5.w)*.8);
     float sp=uSpot.w*(1.-smoothstep(uSpot.z*.8,uSpot.z,length((vec2(P2.x,ground)-uSpot.xy)*vec2(1.,1.5)))); c+=b*sp*.6;
-    c=mix(c,fogCol(0.),exp(-vv/46.)*(v5.w<0.?.12:.8)); c=mix(c,e*v4.y,step(.02,glow)*step(w*abs(v5.w)*.8,glow-.001)); }
-  c=mix(c,vec3(1.,.97,.86),v4.z); c+=uAmb.z*vec3(1.,.8,.5)*.35; o=vec4(c,1.-clamp(glow,0.,1.));
+    if(v5.w<0.){ // creatures are painted already: keep their colours, add only a breath of the world's light
+      vec3 k=-log(1.-min(b,vec3(.995))*.7769)/1.5; vec3 l=lights(P,N,.75); c=k*(mix(1.,uAmb.x,.35)*v4.w+.10*ca*uAmb.y)+k*l*.55+l*pow(1.-n.z,2.)*.22+vec3(.02,.10,.16)*pow(1.-n.z,2.)*up+lift(b)*uWaveC.rgb*w*.6; }
+    c=mix(c,fogCol(0.),exp(-vv/46.)*(v5.w<0.?.06:.8)); c=mix(c,e*v4.y,step(.02,glow)*step(w*abs(v5.w)*.8,glow-.001)); }
+  c=mix(c,vec3(1.,.97,.86),v4.z); if(v2.z<.5) c+=uAmb.z*vec3(.5,.24,.08)*exp(-length(P2-uLP[1].xy)/80.); o=vec4(c,1.-clamp(glow,0.,1.));
 }`;
 
 /** soft contact shadows, blended before the palette pass */

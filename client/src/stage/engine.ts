@@ -25,7 +25,7 @@ export class Engine {
   constructor(readonly gpu: Gpu, readonly art: Art) {}
   seed(n: number) { this.rnd = seeded(n); }
 
-  resize(w: number, h: number, dpr: number) { this.w = Math.max(80, w); this.h = Math.max(80, h); this.dpr = dpr; if (this.state) this.relayout(true); }
+  resize(w: number, h: number, dpr: number, force = false) { if (!force && w === this.w && h === this.h && dpr === this.dpr) return; this.w = Math.max(80, w); this.h = Math.max(80, h); this.dpr = dpr; if (this.state) this.relayout(true); }
   set(s: StageState) {
     const o = this.state; this.state = s; this.heat = s.heat;
     const ids = (q: StageState | null) => q ? `${q.mode}|${q.winner ?? ''}|${q.players.map((p) => p.id + (p.me ? '*' : '')).join()}|${Object.values(q.safe).map((v) => Math.round(v)).join()}` : '';
@@ -56,30 +56,31 @@ export class Engine {
 
   /* ---------- scenery ---------- */
   private dress(soft = false) {
-    const L = this.L!, r = seeded(1234), old = this.props, out: Prop[] = [], boxes = L.seats.map((s) => [s.x - L.box.hw - 2, topOf(s) - 60, s.x + L.box.hw + 2, baseOf(s) + L.label]); this.vents = [];
-    const free = (x0: number, y0: number, x1: number, y1: number) => !boxes.some((b) => x1 > b[0] && x0 < b[2] && y1 > b[1] && y0 < b[3]);
+    const L = this.L!, r = seeded(1234), old = this.props, out: Prop[] = []; this.vents = [];
     const put = (name: string, x: number, y: number, o: Partial<Prop> = {}) => { const p: Prop = { name, x: Math.round(x), y: Math.round(y), flip: false, sway: 0, ph: r() * 6.28, amb: 1, bio: 0.25, op: 1, ...o }; out.push(p); if (name.startsWith('vent')) this.vents.push({ x: p.x, y: p.y, h: this.art.anims.get(name)!.frames[0][3] - 26 }); return p; };
     const size = (n: string) => { const f = this.art.anims.get(n)!.frames[0]; return f; };
     const taken: [number, number, number][] = [];
-    const tryPut = (name: string, x: number, y: number, o: Partial<Prop> = {}, edge = 0.4) => {
+    const tryPut = (name: string, x: number, y: number, o: Partial<Prop> = {}, edge = 0.4) => { void edge;
       const f = size(name), hw = f[2] / 2, x0 = x - hw, x1 = x + hw, y0 = y - f[5], y1 = y + f[3] - f[5];
       // keep clear of players; a prop may hang over the frame edge but not over a face
-      if (!free(x0 + hw * edge, y0 + (y1 - y0) * 0.12, x1 - hw * edge, y1 - 4)) return false;
+      for (const s of L.seats) { const behind = y < s.y - 16, top = topOf(s) - 58, low = baseOf(s) + L.label; if (y1 < top || y0 > low) continue; const ox = Math.min(x1, s.x + L.box.hw + 3) - Math.max(x0, s.x - L.box.hw - 3); if (ox > (behind ? hw * 0.55 : 0)) return false; }
       for (const t of taken) if (Math.abs(t[0] - x) < (t[2] + hw) * 0.62 && Math.abs(t[1] - y) < 15) return false;
       taken.push([x, y, hw]); put(name, x, y, o); return true;
     };
     const W = L.W, H = L.H, h0 = L.hor, wide = W > 330;
+    const wall = (name: string, side: number, d: number, y: number, o: Partial<Prop>) => { for (let q = 0; q < 5; q++) if (tryPut(name, side < 0 ? d - q * 12 : W - d + q * 12, y, o)) return true; return false; };
     // far rim of the sea floor: low and small, melting into the haze
     for (let i = 0, x = -10; x < W + 20; i++, x += 26 + r() * 46) { const n = ['rock/5', 'rock/4', 'kelp/3', 'rock/7', 'coral/2', 'rock/5'][Math.floor(r() * 6)], e = Math.abs(x / W - 0.5) * 2; if (r() < 0.45 + e * 0.5) tryPut(n, x, h0 + 6 + r() * 16, { flip: r() < 0.5, sway: n[0] === 'k' ? 2.4 : 0 }); }
+    for (let x = -6, i = 0; x < W + 10; i++, x += 7 + r() * 13) put(['rock/5', 'rock/4', 'rock/5', 'rock/7'][Math.floor(r() * 4)], x, h0 + 1 + r() * 7, { flip: r() < 0.5, key: h0 - 5 + r(), bio: 0, op: r() < 0.72 ? 1 : 0 });
     // the walls of the trench: tall columns at both sides, shorter toward the middle
     for (const side of [-1, 1]) {
       const at = (d: number) => (side < 0 ? d : W - d);
-      tryPut(side < 0 ? 'column/3' : 'column/0', at(wide ? 16 : 2), h0 + 34, { flip: side > 0, amb: 0.95 }, 0.9);
+      wall(side < 0 ? 'column/3' : 'column/0', side, wide ? 16 : 2, h0 + 34, { flip: side > 0, amb: 0.95 });
       if (wide) { tryPut(side < 0 ? 'column/1' : 'column/5', at(74), h0 + 22, { flip: side < 0 }); tryPut('column/4', at(side < 0 ? 122 : 150), h0 + 14, { flip: side > 0 }); }
       const v = wide ? (side < 0 ? [['vent/2', 66, 0.40]] : [['vent/1', 58, 0.52]]) : side < 0 ? [['vent/1', 20, 0.3]] : [['vent/0', 14, 0.52]];
       for (const [n, d, fy] of v as [string, number, number][]) for (let q = 0; q < 6; q++) if (tryPut(n, at(d - q * 5), h0 + (H - h0) * (fy + q * 0.07), { flip: side > 0 }, 0.75)) break;
       const mid = wide ? ['column/2', 'column/5', 'rock/0', 'rock/6'] : ['rock/1', 'column/4', 'rock/2', 'rock/7'];
-      for (let y = h0 + 60, i = 0; y < H + 6; y += 30 + r() * 20, i++) tryPut(mid[(i + (side > 0 ? 1 : 0)) % 4], at(r() * (wide ? 26 : 4) - 4), y, { flip: r() < 0.5, amb: mix(1, 0.72, (y - h0) / (H - h0)) }, 0.95);
+      for (let y = h0 + 60, i = 0; y < H + 6; y += 30 + r() * 20, i++) wall(mid[(i + (side > 0 ? 1 : 0)) % 4], side, r() * (wide ? 26 : 4) - 4, y, { flip: r() < 0.5, amb: mix(1, 0.72, (y - h0) / (H - h0)) });
       // gardens between the rocks
       for (let y = h0 + 26; y < H; y += 9) {
         const room = wide ? (W - Math.min(W, L.rx * 2 + L.box.hw * 2.4)) / 2 + 24 : 26, t = (y - h0) / (H - h0);
@@ -89,8 +90,8 @@ export class Engine {
       // foreground frame: big, dark, half out of the picture
       if (H > 230) {
         const f = { amb: 0.5, key: 1e4, bio: 0.5 }, kx = wide ? 26 : 4;
-        tryPut(side < 0 ? 'kelp/0' : 'kelp/1', at(kx + 10), H + 16, { ...f, sway: 7, flip: side > 0 }, 0.9); if (wide) tryPut('kelp/0', at(kx + 48), H + 40, { ...f, sway: 7, flip: side < 0 }, 0.9);
-        put(side < 0 ? 'column/2' : 'rock/0', at(wide ? 8 : -22), H + (wide ? 14 : 24), { ...f, key: 1e4 + 1, flip: side > 0 }); if (wide) put(side < 0 ? 'rock/6' : 'coral/1', at(66), H + 14, { ...f, key: 1e4 + 2, flip: side > 0 });
+        tryPut(side < 0 ? 'kelp/0' : 'kelp/1', at(kx + 10), H + 16, { ...f, sway: 7, flip: side > 0 }, 0.9) || tryPut('kelp/2', at(kx), H + 14, { ...f, sway: 5, flip: side > 0 }); if (wide) tryPut('kelp/0', at(kx + 48), H + 40, { ...f, sway: 7, flip: side < 0 }, 0.9);
+        tryPut(side < 0 ? 'column/2' : 'rock/0', at(wide ? 8 : -22), H + (wide ? 14 : 24), { ...f, key: 1e4 + 1, flip: side > 0 }); if (wide) tryPut(side < 0 ? 'rock/6' : 'coral/1', at(66), H + 14, { ...f, key: 1e4 + 2, flip: side > 0 });
       }
     }
     this.props = out; if (soft) for (const p of out) { const q = old.find((v) => v.name === p.name && v.x === p.x && v.y === p.y); p.op = q ? q.op : 0; }
@@ -103,18 +104,19 @@ export class Engine {
       if (this.state?.mode === 'results') { const w = L.seats.find((q) => q.tall) ?? L.seats[0]; return w ? [clamp(w.x + 74, 40, L.W - 34), w.y + 4, 92, true] : [L.cx, L.cy, 40, false]; }
       return [L.cx, L.cy + 6, 34, false];
     }
-    const head = topOf(s) - 34, cands: [number, number][] = [[0, -58], [50, -44], [-50, -44], [62, -20], [-62, -20], [66, 6], [-66, 6], [58, 34], [-58, 34]]; let best = 1e9, bx = s.x, by = head - 58;
+    const head = topOf(s) - 34, vx = L.cx - s.x, vy = L.cy - 26 - head, vl = Math.hypot(vx, vy) || 1, ux = vx / vl, uy = vy / vl; let best = 1e9, bx = s.x, by = head - 62;
+    const cands: [number, number][] = [[0, -62], [48, -50], [-48, -50], [66, -26], [-66, -26], [72, 2], [-72, 2], [64, 34], [-64, 34], [ux * 72, uy * 66 - 12], [ux * 84, uy * 74 - 16], [ux * 70, uy * 60 - 30], [ux * 96, uy * 84 - 8]];
     for (const [dx, dy] of cands) {
-      const x = s.x + dx, y = head + dy, dc = Math.hypot(x - L.cx, (y - L.cy) * 1.2), d0 = Math.hypot(s.x - L.cx, (head - L.cy) * 1.2); let c = (dc - d0) * 1.1;
-      const r = 27; c += Math.max(0, r - x) * 9 + Math.max(0, x + r - L.W) * 9 + Math.max(0, this.state!.safe.top / L.P + r - 6 - y) * 7 + Math.max(0, y + r - (L.H - this.state!.safe.bottom / L.P)) * 7;
-      for (const q of L.seats) { const t = topOf(q), ox = Math.min(x + r, q.x + 27) - Math.max(x - r, q.x - 27), oy = Math.min(y + r, t) - Math.max(y - r, t - 58), lx = Math.min(x + r, q.x + 40) - Math.max(x - r, q.x - 40), ly = Math.min(y + r, baseOf(q) + L.label) - Math.max(y - r, baseOf(q)); if (ox > 0 && oy > 0) c += ox * oy * (q === s ? 0.22 : 0.09); if (lx > 0 && ly > 0) c += lx * ly * 0.12; }
+      const x = s.x + dx, y = head + dy, dc = Math.hypot(x - L.cx, (y - L.cy) * 1.2), d0 = Math.hypot(s.x - L.cx, (head - L.cy) * 1.2); let c = (dc - d0) * 1.5 + (dc > d0 ? 40 : 0);
+      const r = 32; c += Math.max(0, r - x) * 9 + Math.max(0, x + r - L.W) * 9 + Math.max(0, this.state!.safe.top / L.P + r - 6 - y) * 7 + Math.max(0, y + r - (L.H - this.state!.safe.bottom / L.P)) * 7;
+      for (const q of L.seats) { const t = topOf(q), ox = Math.min(x + r, q.x + 27) - Math.max(x - r, q.x - 27), oy = Math.min(y + r, t) - Math.max(y - r, t - 58), lx = Math.min(x + r, q.x + 40) - Math.max(x - r, q.x - 40), ly = Math.min(y + r, baseOf(q) + L.label) - Math.max(y - r, baseOf(q)); if (ox > 0 && oy > 0) c += ox * oy * (q === s ? 0.3 : 0.26); if (lx > 0 && ly > 0) c += lx * ly * 0.16; }
       if (c < best) { best = c; bx = x; by = y; }
     }
     const ground = s.y + 3; return [Math.round(bx), ground, Math.round(ground - by), bx < s.x];
   }
   private aim(o: StageState | null, snap = false) {
     const s = this.state!, w = this.wick, L = this.L!; if (!L) return; const [x, y, z, flip] = this.spotFor(s.holder);
-    if (snap) { w.tx = x; w.ty = y; w.tz = z; w.flip = flip; if (w.t >= 1 || !w.seen) { w.x = x; w.y = y; w.z = z; w.t = 1; } w.at = s.holder; if (!o && !this.boomAt) w.seen = true; return; }
+    if (snap) { if (this.boomAt) return; w.tx = x; w.ty = y; w.tz = z; w.flip = flip; if (w.t >= 1 || !w.seen) { w.x = x; w.y = y; w.z = z; w.t = 1; } w.at = s.holder; if (!o && !this.boomAt) w.seen = true; return; }
     if (this.boomAt && !s.holder) return; // still gone up in smoke
     if (this.boomAt || !w.seen) { this.boomAt = 0; w.seen = true; w.rise = 0; w.x = L.cx; w.y = L.cy + 4; w.z = -6; this.silt(L.cx, L.cy, 9); w.at = '~'; }
     if (w.at !== s.holder || Math.abs(w.tx - x) + Math.abs(w.ty - y) + Math.abs(w.tz - z) > 1) {
@@ -146,9 +148,9 @@ export class Engine {
         const land = this.at(f.to); if (land) this.after(0.45, () => { for (const o of this.actors.values()) if (o.p.id !== f.to && o.p.id !== f.from && Math.hypot(o.x - land.x, o.y - land.y) < 130) o.flinch = 1; });
       } else if (f.t === 'boom') {
         const a = this.at(f.player), w = this.wick; this.boomAt = 1; const x = w.x, y = w.y, z = w.z; w.seen = false; if (a) a.a.scorch = 1;
-        this.flash = calm ? 0.25 : 1; this.stop = calm ? 0 : 0.06; this.dim = 1; this.glow = { x, y, z, a: 3.2, c: [1, 0.62, 0.25] }; this.wick.anim = 'wick/burst'; this.wick.t0 = this.time;
+        this.flash = calm ? 0.25 : 1; this.stop = calm ? 0 : 0.045; this.dim = 1; this.glow = { x, y, z, a: 2.1, c: [1, 0.40, 0.09] }; this.wick.anim = 'wick/burst'; this.wick.t0 = this.time;
         if (!calm) { this.shock = { x, y: y - z, r: 6, a: 1 }; this.shake = 1; this.chroma = 1; }
-        this.burst('bit/ember', x, y, z, calm ? 12 : 54, 190, { g: 60, max: 1.3 }); this.burst('bit/ember', x, y, z, 20, 90, { g: -14, max: 2.2 }); this.burst('bit/bubble', x, y, z, 34, 90, { g: -46, max: 1.7, wob: 1 }); this.burst('bit/smoke', x, y, z, 26, 60, { g: -20, max: 1.5, f: 2 }); this.silt(x, y, 20);
+        this.burst('bit/ember', x, y, z, calm ? 12 : 54, 190, { g: 60, max: 1.3 }); this.burst('bit/ember', x, y, z, 20, 90, { g: -14, max: 2.2 }); this.burst('bit/bubble', x, y, z, 34, 90, { g: -46, max: 1.7, wob: 1 }); this.after(0.16, () => this.burst('bit/smoke', x, y, z, 22, 90, { g: -20, max: 1.6 })); this.silt(x, y, 20);
         for (let i = 0; i < 26; i++) this.after(0.1 + i * 0.05, () => this.bit(i % 3 ? 'bit/bubble' : 'bit/smoke', x + this.R(-14, 14), y + this.R(-4, 4), z * 0.5, { vz: this.R(40, 90), wob: 1, max: this.R(1, 2), drag: 0.3 }));
         for (const o of this.actors.values()) if (o !== a?.a) o.flinch = 1;
       } else if (f.t === 'heart') { const a = this.at(f.player); if (a) { this.glow = { x: a.x, y: a.y, z: 70, a: 1.1, c: [1, 0.72, 0.4] }; a.a.cheer = 1; for (let i = 0; i < 16; i++) this.after(i * 0.05, () => this.bit(i % 3 ? 'bit/gold' : 'bit/heart', a.x + this.R(-24, 24), a.y + 2, a.y - a.top + this.R(0, 20), { vz: this.R(24, 52), wob: 1, max: this.R(0.7, 1.4) })); } }
@@ -167,7 +169,7 @@ export class Engine {
     this.time += dt; const t = this.time, calm = s.reducedMotion, R = (a: number, b: number) => this.R(a, b);
     for (let i = this.pend.length - 1; i >= 0; i--) if (this.pend[i].t <= t) { const p = this.pend[i]; this.pend.splice(i, 1); p.f(); }
     const dec = (v: number, r: number) => Math.max(0, v - dt * r);
-    this.flash = dec(this.flash, 5.5); this.dim = dec(this.dim, 0.42); this.shake = dec(this.shake, 2.2); this.chroma = dec(this.chroma, 3); this.glow.a = dec(this.glow.a, this.glow.a > 1.6 ? 4 : 1); this.dissolve = dec(this.dissolve, 4.2);
+    this.flash = dec(this.flash, 7); this.dim = dec(this.dim, 0.42); this.shake = dec(this.shake, 2.2); this.chroma = dec(this.chroma, 3); this.glow.a = dec(this.glow.a, this.glow.a > 1.2 ? 1.6 : 1); this.dissolve = dec(this.dissolve, 4.2);
     if (this.shock.a > 0) { this.shock.r += dt * 330; this.shock.a = dec(this.shock.a, 1.25); }
     if (this.wave.a > 0) { this.wave.r += dt * this.wave.v; if (this.wave.r > L.W + L.H) this.wave.a = 0; else this.wave.a = Math.max(0, this.wave.a - dt * 0.28); }
     this.spot += ((s.mode === 'results' && s.winner ? 1 : 0) - this.spot) * Math.min(1, dt * 2.5); this.heatS += (this.heat - this.heatS) * Math.min(1, dt * 4);
@@ -228,23 +230,24 @@ export class Engine {
     const L = this.L!, s = this.state!, seat = a.seat, t = this.time, sink = going * 34, plat = seat.tall ? 'platform/win' : seat.big ? `platform/${a.plat}` : `platform/s${a.plat}`, rise = seat.tall ? Math.round((1 - this.spot) * 40) : 0; const x = Math.round(a.x), y = Math.round(a.y), top = topOf(seat) - seat.y + y;
     const hp = a.hop < 1 ? a.hop : 1, op = 1 - going, bw = L.box.hw * 2;
     sh = this.shadow(sh, x + 5, y + 5, bw * 1.26, bw * 0.86, 0.55 * op, 0.45);
-    const sc = a.scorch; this.cmd(this.art.anims.has(plat) ? plat : `platform/${a.plat}`, x, y + seat.sink + sink + rise, y, { op, amb: 1.3 - 0.75 * sc, flip: a.plat % 2 === 1, key: y - 1, bio: 0.35, tint: sc > 0.02 ? [1 + 0.3 * sc, 1 - 0.25 * sc, 1 - 0.35 * sc] : WHITE }); if (sc > 0.35 && !this.freeze && this.rnd() < 0.05) this.bit('bit/ember', x + this.R(-20, 20), y, y - top, { vz: this.R(8, 24), max: 0.9 });
+    const sc = a.scorch; this.cmd(this.art.anims.has(plat) ? plat : `platform/${a.plat}`, x, y + seat.sink + sink + rise, y, { op, amb: 1.05 - 0.6 * sc, flip: a.plat % 2 === 1, key: y - 1, bio: 0.35, tint: sc > 0.02 ? [1 + 0.3 * sc, 1 - 0.25 * sc, 1 - 0.35 * sc] : WHITE }); if (sc > 0.35 && !this.freeze && this.rnd() < 0.05) this.bit('bit/ember', x + this.R(-20, 20), y, y - top, { vz: this.R(8, 24), max: 0.9 });
     const lift = hp < 1 ? Math.round(Math.sin(Math.min(1, hp * 1.1) * Math.PI) * 26 + (1 - ease(hp)) * 14) : 0, bob = this.mood(a) === 'idle' && !s.reducedMotion ? Math.round(Math.sin(t * 1.7 + a.ph) * 0.8) : 0, sway = a.flinch > 0 && a.p.alive ? Math.round(Math.sin(t * 46) * a.flinch * 1.4) : 0, feet = top + 6 + rise + sink - lift - bob;
     const name = `${a.p.avatar}/${a.anim || 'idle'}`, dim = a.dead; this.cmd(`${a.p.avatar}/idle`, 0, 0, 0) ? this.nc-- : 0;
     // a small shade pooled under the feet, drawn as a flat dithered decal
-    this.cmd('bit/blob', x + 1, top + 7 + rise + sink, y, { key: y - 0.5, op: (0.62 - lift * 0.01) * op, mode: 1, amb: 0.2, w: 46, h: 17 });
-    if (this.art.anims.has(`${a.p.avatar}/idle`)) this.cmd(name, x + sway, feet, y + 2, { flip: a.flip, op: op * (1 - dim * 0.42) * (hp < 1 ? clamp(hp * 4, 0, 1) : 1), desat: Math.max(a.off * 0.85, dim * 0.8), tint: dim > 0.02 ? [1 - 0.25 * dim, 1 - 0.05 * dim, 1 + 0.1 * dim] : a.off > 0.02 ? [1 - 0.3 * a.off, 1 - 0.28 * a.off, 1 - 0.2 * a.off] : WHITE, amb: 1.55, bio: -0.15, emis: 1 - dim * 0.8 }, t - a.t0, a.anim === 'hurt');
+    this.cmd('bit/blob', x + 1, top + 7 + rise + sink, y, { key: y - 0.5, op: lift > 9 ? 0 : op, mode: 1, amb: 0.8, bio: 0, w: 40 - lift * 2, h: 10 - (lift >> 1) });
+    if (this.art.anims.has(`${a.p.avatar}/idle`)) this.cmd(name, x + sway, feet, y + 2, { flip: a.flip, op: op * (1 - dim * 0.42) * (hp < 1 ? clamp(hp * 4, 0, 1) : 1), desat: Math.max(a.off * 0.85, dim * 0.8), tint: dim > 0.02 ? [1 - 0.25 * dim, 1 - 0.05 * dim, 1 + 0.1 * dim] : a.off > 0.02 ? [1 - 0.3 * a.off, 1 - 0.28 * a.off, 1 - 0.2 * a.off] : WHITE, amb: 1, bio: -0.15, emis: 1 - dim * 0.8 }, t - a.t0, a.anim === 'hurt');
     else this.stand(a, x + sway, feet, op);
     return sh;
   }
   private drawWick(sh: number) {
     const w = this.wick, t = this.time, L = this.L!, lv = Math.round(this.heat);
-    if (!w.seen) { const a = this.art.anims.get('wick/burst'); if (a && this.boomAt && (t - w.t0) * a.fps < a.frames.length) this.cmd('wick/burst', w.x, w.y - w.z, w.y + 6, { key: w.y + 6, mode: 3 }, t - w.t0, true); return sh; }
+    if (!w.seen) { // white-hot for a blink, then the fireball opens slowly
+      const a = this.art.anims.get('wick/burst'), e = t - w.t0, f = e < 0.04 ? 2 : e < 0.09 ? 3 : 4 + (e - 0.09) * 10.5; if (a && this.boomAt && f < a.frames.length) { const c = this.cmd('wick/burst', w.x, w.y - w.z - Math.max(0, e) * 16, w.y + 6, { key: w.y + 6, mode: 3 }, (f + 0.01) / a.fps, true); void c; } return sh; }
     const fly = w.t < 1 && w.hop && w.wait <= 0, want = fly ? 'wick/leap' : ['wick/calm', 'wick/uneasy', 'wick/tense', 'wick/critical'][lv]; if (want !== w.anim) { w.anim = want; w.t0 = t; }
     const hov = fly ? 0 : Math.round(Math.sin(t * (1.6 + lv * 0.9)) * 2.4), j = lv === 3 && !fly && !this.state!.reducedMotion ? Math.round((this.rnd() - 0.5) * 2.4) : 0, y = w.y - w.z + hov, x = w.x + j;
     sh = this.shadow(sh, w.x, w.y + 4, 40 - Math.min(16, w.z * 0.12), 20 - Math.min(9, w.z * 0.06), 0.42, 0.2);
     const a = this.art.anims.get(want), sq = w.wait > 0 && w.hop && w.rise >= 1 ? -0.16 : w.squash > 0 ? -0.2 * w.squash * Math.cos(w.squash * 9) : fly ? 0.16 * Math.sin(w.t * Math.PI) : 0, rs = mix(0.35, 1, ease(w.rise));
-    if (a) { const f = a.frames[0]; this.cmd(want, x, y, w.y + 6, { flip: fly ? w.tx < w.fx : w.flip, w: Math.round(f[2] * (1 + (fly ? sq : -sq)) * rs), h: Math.round(f[3] * (1 + (fly ? -sq : sq)) * rs), key: w.y + 6, amb: 1.3, bio: -0.1 }, t - w.t0); }
+    if (a) { const f = a.frames[0]; this.cmd(want, x, y, w.y + 6, { flip: fly ? w.tx < w.fx : w.flip, w: Math.round(f[2] * (1 + (fly ? sq : -sq)) * rs), h: Math.round(f[3] * (1 + (fly ? -sq : sq)) * rs), key: w.y + 6, amb: 1, bio: -0.1 }, t - w.t0); }
     else { this.cmd('rock/3', x, y + 8, w.y + 6, { w: Math.round(40 * (1 - sq) * rs), h: Math.round(34 * (1 + sq) * rs), tint: [1.5, 0.7, 0.6] }); this.cmd('bit/ember', x, y - 18, w.y + 7, { mode: 3, key: w.y + 7 }); this.cmd('bit/ember', x - 7, y - 2, w.y + 7, { mode: 3, key: w.y + 7 }); this.cmd('bit/ember', x + 7, y - 2, w.y + 7, { mode: 3, key: w.y + 7 }); }
     void L; return sh;
   }
@@ -272,7 +275,7 @@ export class Engine {
     // light
     const hs = this.heatS, fl = calm ? 1 : 0.9 + 0.1 * Math.sin(t * (7 + hs * 6)) * Math.sin(t * 13.7) + (hs > 2.5 ? 0.14 * Math.sin(t * 24) : 0), dim = 1 - 0.55 * ease(Math.min(1, this.dim * 1.2)), on = w.seen ? 1 : 0, bright = on * fl * mix(0.35, 1, w.rise);
     u.uRes.set([L.W, L.H, L.hor + shy, t]); u.uAmb.set([dim * (1 - hs * 0.06) * (1 - this.spot * 0.3), (this.quality ? 0.62 : 0.4) * dim, this.flash * this.flash, 0]);
-    u.uLP.set([w.x, w.y - w.z, w.y + w.z, 118 + hs * 34, this.glow.x, this.glow.y - this.glow.z, this.glow.y + this.glow.z, 190 + this.glow.a * 40]); u.uLC.set([1, 0.62 - hs * 0.07, 0.34 - hs * 0.05, bright * (0.62 + hs * 0.27), ...this.glow.c, this.glow.a]);
+    u.uLP.set([w.x, w.y - w.z, w.y + w.z, 118 + hs * 34, this.glow.x, this.glow.y - this.glow.z, this.glow.y + this.glow.z, 190 + this.glow.a * 40]); u.uLC.set([1, 0.47 - hs * 0.05, 0.15 - hs * 0.02, bright * (0.62 + hs * 0.27), ...this.glow.c, this.glow.a]);
     const vs = [...this.vents].slice(0, 2); for (let i = 0; i < 2; i++) { const v = vs[i], q = 8 + i * 4; if (v) { u.uLP.set([v.x, v.y - v.h * 0.6, v.y + v.h * 0.6, 95], q); u.uLC.set([1, 0.42, 0.18, 0.42 * (0.85 + 0.15 * Math.sin(t * 3.1 + i * 2) * Math.sin(t * 7.3))], q); } else u.uLC.fill(0, q, q + 4); }
     u.uRing.set([L.cx, L.cy, Math.max(40, L.rx), Math.max(40, L.ry)]); u.uWave.set([this.wave.x, this.wave.y, this.wave.r, this.wave.a]); u.uWaveC.set([...this.wave.c, 0]); if (win) u.uSpot.set([win.x, win.y, 74, this.spot]); else u.uSpot.fill(0);
     const pl = g.floor.uniforms.uPl as Float32Array, p2 = g.floor.uniforms.uPl2 as Float32Array; pl.fill(0); p2.fill(0); let i = 0; for (const a of this.actors.values()) { if (i > 11) break; pl.set([a.x, a.y + shy, L.box.hw * (a.seat.big ? 0.9 : 0.88), 0], i * 4); p2.set([a.seat.tall ? 74 : a.seat.big ? 26 : 18, 0, 0, 0], i * 4); i++; }
