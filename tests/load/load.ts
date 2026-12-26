@@ -32,7 +32,7 @@ class RoomWatch {
       if (s.phase !== this.phase || s.turn !== this.lastTurn) this.changed = Date.now();
       if (s.phase === 'results' && this.phase !== 'results') {
         count.matches++;
-        const alive = s.players.filter((p) => p.alive && !p.spectator && !p.left);
+        const alive = s.players.filter((p) => p.hearts > 0 && !p.spectator && !p.left); // hearts tell: the server clears `alive` once a match ends
         if (!s.results) problem('results phase without results', where);
         else if (!s.results.winner) problem('match ended without a winner', where);
         else if (alive.length !== 1 || alive[0].id !== s.results.winner) problem('winner is not the only survivor', where + ` alive=${alive.length}`);

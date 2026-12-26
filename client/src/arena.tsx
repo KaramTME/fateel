@@ -7,13 +7,13 @@ import { onReact } from './net';
 
 export interface Spot { x: number; y: number }
 /** n seats spaced evenly along an ellipse, the first at the bottom, then clockwise. */
-function seatSpots(n: number, w: number, h: number, sw: number, sh: number): Spot[] {
-  const cx = w / 2, cy = h / 2, rx = Math.max(10, Math.min(w / 2 - sw / 2 - 2, h * 0.95)), ry = Math.max(10, h / 2 - sh / 2 - 1);
+function seatSpots(n: number, w: number, h: number, sw: number, sh: number, shift = 0): Spot[] {
+  const cx = w / 2, cy = h / 2, rx = Math.max(10, Math.min(w / 2 - sw / 2 - (w < 500 ? 11 : 2), h * 0.95)), ry = Math.max(10, h / 2 - sh / 2 - 1);
   const N = 360, len = [0]; let px = cx, py = cy + ry;
   const at = (i: number) => { const a = Math.PI / 2 + (i / N) * Math.PI * 2; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; };
   for (let i = 1; i <= N; i++) { const [x, y] = at(i); len[i] = len[i - 1] + Math.hypot(x - px, y - py); px = x; py = y; }
   const out: Spot[] = [];
-  for (let k = 0, i = 0; k < n; k++) { const goal = (k / n) * len[N]; while (len[i] < goal) i++; const [x, y] = at(i); out.push({ x, y }); }
+  for (let k = 0, i = 0; k < n; k++) { const goal = ((k + shift) / n) * len[N]; while (len[i] < goal) i++; const [x, y] = at(i); out.push({ x, y }); }
   return out;
 }
 
@@ -34,17 +34,20 @@ export function Arena({ room, players, moods, heat, holder, children, boomAt, fl
   const label = char < 46 ? 11 : char < 80 ? 13 : 16, heart = char < 46 ? 9 : char < 80 ? 11 : 15;
   const sw = Math.max(char + 6, 58), sh = char + label * 1.45 + (lobby ? 0 : heart + 3);
   const start = Math.max(0, players.findIndex((p) => p.id === room.you));
-  const spots = useMemo(() => { const s = seatSpots(n, w, H, sw, sh).map((p) => ({ x: p.x, y: p.y + top })); return Object.fromEntries(players.map((p, i) => [p.id, s[(i - start + players.length) % players.length]])); }, [players.map((p) => p.id).join(), w, h, sw, sh, start]);
+  const spots = useMemo(() => { const s = seatSpots(n, w, H, sw, sh, tight && n % 2 === 0 && n <= 6 ? 0.5 : 0).map((p) => ({ x: p.x, y: p.y + top })); return Object.fromEntries(players.map((p, i) => [p.id, s[(i - start + players.length) % players.length]])); }, [players.map((p) => p.id).join(), w, H, top, sw, sh, start, tight]);
   const bombSize = Math.round(Math.max(36, Math.min(char * (tight ? 0.92 : 1), 118)));
   const cx = w / 2, cy = h / 2;
   // beside the holder, on the side facing the middle, clear of their face and name
   const [bombSpot, nudge] = useMemo<[Spot | null, Spot]>(() => {
     const s = holder ? spots[holder] : null; if (!s) return [null, { x: 0, y: 0 }];
     const dx = cx - s.x, dy = cy - s.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-    if (tight && n <= 6 && Math.abs(uy) > 0.8) return [{ x: s.x - (sw / 2 + bombSize * 0.36), y: s.y - sh * 0.12 }, { x: 0, y: uy * 4 }];
+    if (tight && n <= 6 && Math.abs(uy) > 0.35) { // little height: hold it out to the side, away from the text
+      const side = ux > 0.2 ? -1 : ux < -0.2 ? 1 : -1;
+      return [{ x: Math.max(bombSize / 2, Math.min(w - bombSize / 2, s.x + side * (sw / 2 + bombSize * 0.3))), y: s.y - sh * 0.1 }, { x: 0, y: 0 }];
+    }
     const k = Math.min(d * 0.86, Math.hypot(ux * (sw / 2 + bombSize * 0.06), uy * (sh / 2 + bombSize * (tight ? 0.2 : 0.32))));
     return [{ x: s.x + ux * k, y: s.y + uy * k + Math.abs(ux) * char * 0.14 }, { x: ux * bombSize * 0.44, y: uy * bombSize * (tight ? 0.4 : 0.1) }];
-  }, [holder, spots, cx, cy, sw, sh, bombSize, tight, n, char]);
+  }, [holder, spots, cx, cy, sw, sh, bombSize, tight, n, char, w]);
   const last = useRef<Spot | null>(null);
   useLayoutEffect(() => {
     const el = bomb.current; if (!el || !bombSpot) { last.current = bombSpot; return; }

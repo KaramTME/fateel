@@ -11,7 +11,7 @@ import { Icon, SoundButton, tierColor, useCountdown, useStore } from './ui';
 
 const secs = (ms: number) => `${(ms / 1000).toFixed(1)} ث`;
 const times = (n: number) => (n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? `${n} مرات` : `${n} مرة`);
-const answers = (n: number) => (n === 1 ? 'إجابة واحدة' : n === 2 ? 'إجابتان' : n >= 3 && n <= 10 ? `${n} إجابات` : `${n} إجابة`);
+const answers = (n: number) => (n === 0 ? 'لا إجابات' : n === 1 ? 'إجابة واحدة' : n === 2 ? 'إجابتان' : n >= 3 && n <= 10 ? `${n} إجابات` : `${n} إجابة`);
 
 export function ResultsScreen({ room, results: r }: { room: RoomState; results: Results }) {
   const by = (id: string | null) => room.players.find((p) => p.id === id), name = (id: string) => by(id)?.name ?? 'لاعب غادر';
@@ -28,7 +28,7 @@ export function ResultsScreen({ room, results: r }: { room: RoomState; results: 
         <section className="winner">
           <div className="podium"><Rug />{winner && <Character id={winner.avatar} mood="win" size="100%" />}</div>
           <h1>{won ? 'فزت!' : winner ? <>الفائز <bdi>{winner.name}</bdi></> : 'انتهت بلا فائز'}</h1>
-          <p className="muted">{answers(r.totalCorrect)} صحيحة في هذه المباراة</p>
+          <p className="muted">{r.totalCorrect ? `${answers(r.totalCorrect)} ${r.totalCorrect === 2 ? 'صحيحتان' : 'صحيحة'} في هذه المباراة` : 'لم يُجب أحد هذه المرة!'}</p>
         </section>
         <section className="facts">
           {r.rarest && <div><small>أندر إجابة</small><b style={{ color: tierColor(r.rarest.tier) }}>{r.rarest.text}</b><span>{TIER_NAMES[r.rarest.tier]}، قالها {name(r.rarest.player)}</span></div>}
