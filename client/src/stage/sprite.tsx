@@ -5,8 +5,9 @@ type Anim = Atlas['anims'][string] & { img: HTMLImageElement };
 const anims = new Map<string, Anim>(), waiting = new Set<() => void>();
 async function load(file: string) {
   try {
-    const a: Atlas = await (await fetch(`/art/${file}`)).json();
-    const imgs = Object.fromEntries(await Promise.all(Object.entries(a.sheets).map(async ([k, s]) => { const i = new Image(); i.src = `/art/${s.image}`; await i.decode(); return [k, i] as const; })));
+    const t = await (await fetch(`/art/${file}`, { cache: 'no-cache' })).text(), a: Atlas = JSON.parse(t);
+    let v = 5381; for (let i = 0; i < t.length; i++) v = (v * 33 + t.charCodeAt(i)) >>> 0; // same picture address as the world uses, so it is downloaded once
+    const imgs = Object.fromEntries(await Promise.all(Object.entries(a.sheets).map(async ([k, s]) => { const i = new Image(); i.src = `/art/${s.image}?v=${v.toString(36)}`; await i.decode(); return [k, i] as const; })));
     for (const [k, v] of Object.entries(a.anims)) if (!anims.has(k)) anims.set(k, { ...v, img: imgs[v.sheet] });
     waiting.forEach((f) => f());
   } catch { /* the interface works without pictures */ }

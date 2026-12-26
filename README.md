@@ -1,6 +1,6 @@
 # فتيل (Fateel)
 
-An Arabic party game for 2–10 friends on different phones and computers. Everyone sees the same question, one player holds a lit bomb, and only a correct answer passes it on. The last player with hearts left wins.
+An Arabic party game for 2–10 friends on different phones and computers. Everyone sees the same question, one player is stuck with وهّاج, a deep-sea fish with a burning fuse, and only a correct answer passes it on. The last player with hearts left wins.
 
 One Node process serves the site, the WebSocket game server and the bundled questions. The server decides everything: turns, the hidden fuse, answer checking, hearts and results.
 

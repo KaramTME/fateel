@@ -1,4 +1,4 @@
-"""python3 art/build.py [name ...]  -> client/public/art/atlas.{json,png,_n.png,_e.png}. Frames are cached in /tmp/art-cache."""
+"""python3 art/build.py [name ...]  -> client/public/art/atlas.{json,webp} + _n, _e. Frames are cached in /tmp/art-cache."""
 import sys,os,json,hashlib,numpy as np
 from PIL import Image
 R=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[R+'/engine',R+'/creatures']
@@ -39,7 +39,7 @@ def main():
         im=Image.fromarray(S[i])
         if s!='_n': im=im.quantize(256,method=Image.Quantize.FASTOCTREE,dither=0)
         else: S[i][...,:3]=(S[i][...,:3]//16)*16+8; im=Image.fromarray(S[i]).quantize(200,method=Image.Quantize.FASTOCTREE,dither=0)
-        im.save(out+f'atlas{s}.png')
-    json.dump(dict(sheets=dict(creatures=dict(image='atlas.png',n='atlas_n.png',e='atlas_e.png',w=W,h=H)),anims=anims),open(out+'atlas.json','w'),separators=(',',':'))
-    print(W,H,len(cells),'frames',{s:os.path.getsize(out+f'atlas{s}.png')//1024 for s in('','_n','_e')},'KB')
+        im.convert('RGBA').save(out+f'atlas{s}.webp',lossless=True,quality=100,method=6)
+    json.dump(dict(sheets=dict(creatures=dict(image='atlas.webp',n='atlas_n.webp',e='atlas_e.webp',w=W,h=H)),anims=anims),open(out+'atlas.json','w'),separators=(',',':'))
+    print(W,H,len(cells),'frames',{s:os.path.getsize(out+f'atlas{s}.webp')//1024 for s in('','_n','_e')},'KB')
 main()

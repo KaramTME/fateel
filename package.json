@@ -24,8 +24,6 @@
   },
   "dependencies": {
     "@fontsource-variable/handjet": "^6.0.0",
-    "@fontsource-variable/marhey": "^6.0.0",
-    "@fontsource-variable/readex-pro": "^6.0.0",
     "@fontsource/departure-mono": "^6.0.0",
     "express": "^5.3.0",
     "ioredis": "^6.2.0",
