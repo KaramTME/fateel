@@ -3,8 +3,8 @@ import numpy as np
 from PIL import Image
 hx = lambda s: np.array([[int(c[i:i+2], 16) for i in (0, 2, 4)] for c in s.split()], np.float32)
 R = {
- 'silt':   hx('050a20 08112d 0b1a40 0f2655 15356c 1d4983 2a609a 3f7cb0 64a0c6 9acbdc'),
- 'basalt': hx('080a1b 0e1330 171f44 222f5a 324473 475d8a 6079a0 8199b4 abc0ce'),
+ 'silt':   hx('040a24 071335 0a1f4d 0d2e68 124184 1b579c 2a72b2 4391c5 6cb6d8 a6dcea'),
+ 'basalt': hx('070a1f 0c1437 14224f 1e3367 2d497f 416395 5b80ab 7fa3c2 b0cddb'),
  'pebble': hx('0a0d22 141a3a 212a52 34406b 4f5b80 717d98 98a3b2 c3cccf'),
  'shell':  hx('1a1836 34305a 5d5480 8d7e9c bba7ae dfd0c4 f6eedc'),
  'moss':   hx('07192a 0a2a3c 0e4150 155a5f 23786e 459a80 86c79a'),
@@ -42,7 +42,7 @@ def floor(raw, w):
     d = np.fromfile(raw, np.float32).reshape(-1, w, 8); h = d.shape[0]; m = d[..., 1].astype(int); sh = d[..., 0]
     out = np.zeros((h, w, 3), np.float32)
     for k, name in enumerate(FLOOR):
-        r = R[name]; g = {0: 1.02, 1: .92, 2: .9, 3: 1.05, 4: 1.0, 5: .9}[k]
+        r = R[name]; g = {0: 1.02, 1: .8, 2: .8, 3: 1.05, 4: 1.0, 5: .9}[k]
         idx = clean(ramp(np.clip(sh * g, 0, 1), r)); out = np.where((m == k)[..., None], r[idx], out)
     e = np.clip(d[..., 5], 0, 1); em = np.where((e > .3)[..., None], hx('5c1320 96202a d63a2e f56a2c ffa23a')[np.clip((e * 5).astype(int), 0, 4)], 0)
     return out, d[..., 2:5], em

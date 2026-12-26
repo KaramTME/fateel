@@ -22,19 +22,38 @@ def deco(s, r, cx, cy, z, n):
             for i in range(5): t = r.uniform(0, 6.28); s.cap(m, (x, y, z(q) - 1), (x + math.cos(t) * 3.5, y + math.sin(t) * 3, z(q) + r.uniform(5, 9)), 1.1, .7)
         else:
             for i in range(3): s.ball(r.choice(['corala', 'coralv']), (x + r.uniform(-3, 3), y + r.uniform(-2, 2), z(q) + 1), (r.uniform(1.4, 2.4),) * 2 + (r.uniform(2, 3.6),))
+def accent(s, r, i, x, y, z):
+    """one growth per pedestal"""
+    k = i % 8
+    if k == 0:
+        for j in range(9): t = r.uniform(0, 6.28); s.cap('coralr', (x, y, z), (x + math.cos(t) * 6, y + math.sin(t) * 4, z + r.uniform(8, 14)), 1.5, .9)
+    elif k == 1:
+        for j in range(5): q = r.uniform(-6, 6); h = r.uniform(5, 13); s.cap('coralt', (x + q, y + r.uniform(-3, 3), z - 2), (x + q * 1.3, y, z + h), 1.9, 2.5)
+    elif k == 2: s.ball('corala', (x, y, z + 1), (7, 6, 6), amp=.9, freq=.5, seed=3); s.ball('corala', (x + 7, y - 2, z - 1), (4, 4, 3.6), amp=.6, freq=.6, seed=5)
+    elif k == 3:
+        for j in range(12): t = j * .52; s.cap('coralv', (x, y, z), (x + math.cos(t) * 7, y + math.sin(t) * 5, z + 7 + (j % 3)), 1.3, .9); s.ball('white', (x + math.cos(t) * 7.4, y + math.sin(t) * 5.4, z + 8 + (j % 3)), 1.3)
+    elif k == 4:
+        for j in range(4): s.ball('coralv', (x + (j % 2) * 3 - 1, y, z + j * 3.4), (8 - j * 1.2, 7 - j, 1.6))
+    elif k == 5: s.ball('shell', (x, y, z + 2), (6, 5, 5), amp=.5, freq=.8, seed=2); s.ball('shell', (x + 6, y - 1, z + .5), (3, 3, 2.6)); s.ball('white', (x - 5, y - 2, z), (2.4, 2.4, 2))
+    elif k == 6:
+        for j in range(3): q = (j - 1) * 4; [s.cap('kelp', (x + q + math.sin(m * .9 + j) * 2, y, z + m * 5), (x + q + math.sin(m * .9 + .9 + j) * 2, y, z + m * 5 + 5), 1.7, 1.4) for m in range(3 + j % 2)]
+    else:
+        for j in range(6): t = r.uniform(0, 6.28); s.ball('coralt' if j % 2 else 'corala', (x + math.cos(t) * 5, y + math.sin(t) * 4, z + r.uniform(0, 3)), (2.6, 2.6, 3.4))
+def pedestal(i, ap, top, W, H, ax, ay, tall=False):
+    r = random.Random(40 + i); s = Sculpt(); turn = [.0, .09, -.07, .05, -.1, .12, -.03, .07][i % 8]; s.add(6, 'ped', (0, 0, top), (ap, .95, 1.5), r0=1, seed=11 + i * 3, x=turn)
+    n = 7 if not tall else 9 # broken columns leaning on the foot of the pedestal
+    for j in range(n):
+        a = [3.6, 4.15, 4.7, 5.3, 5.85, 2.9, .2, 3.3, 6.0][j] + r.uniform(-.12, .12) + i * .05; q = ap * r.uniform(1.04, 1.17); R0 = r.uniform(5, 8.5) * (ap / 33); s.add(6, 'basalt', (math.cos(a) * q, math.sin(a) * q * .95, top * (r.uniform(.18, .62) if not tall else r.uniform(.12, .5))), (R0, .95, .4), r0=1, seed=r.randint(1, 99), x=r.uniform(-.5, .5))
+    a = [5.55, 3.75, 5.75, 3.6, 5.6, 3.9, 5.7, 3.7][i % 8]; accent(s, r, i, math.cos(a) * ap * 1.12, math.sin(a) * ap * 1.0, top * .42)
+    return s.draw(W, H, ax, ay, gain=.9, dith=.3, mossy={'basalt': .12, 'ped': -.12}), ax, ay
 def platforms():
     for i in range(8):
-        r = random.Random(40 + i); s = Sculpt().add(2, 'basalt', (0, 0, 26), (39, 36, 17), r0=19, r1=4, seed=[10, 11, 12, 14, 17, 19, 23, 29][i], x=.6)
-        deco(s, r, 0, 0, lambda q: 26 - 15 * max(0, q - .55), 4); put(f'platform/{i}', s.draw(108, 82, 54, 48, mossy={'basalt': [.18, .05, .25, .1, .2, .0, .28, .12][i]}), 54, 48)
-        r = random.Random(80 + i); s = Sculpt().add(2, 'basalt', (0, 0, 18), (30, 28, 11), r0=15.5, r1=3, seed=[10, 11, 12, 14, 17, 19, 23, 29][i], x=.62)
-        for _ in range(2): a = r.uniform(3.4, 6); s.ball(r.choice(['shell', 'corala', 'coralv']), (math.cos(a) * 29, math.sin(a) * 26, 12), (2, 2, 3))
-        put(f'platform/s{i}', s.draw(88, 66, 44, 38, mossy={'basalt': [.18, .05, .25, .1, .2, .0, .28, .12][i]}), 44, 38)
-    s = Sculpt().add(2, 'basalt', (0, 0, 74), (41, 37, 56), r0=19, r1=9, seed=33, x=.56); deco(s, random.Random(3), 0, 0, lambda q: 74 - 50 * max(0, q - .5), 5)
-    put('platform/win', s.draw(116, 128, 58, 92, mossy={'basalt': .15}), 58, 92)
+        put(f'platform/{i}', *pedestal(i, 34, 27, 116, 86, 58, 50)); put(f'platform/s{i}', *pedestal(i, 27, 19, 92, 68, 46, 40))
+    put('platform/win', *pedestal(3, 36, 74, 124, 136, 62, 98, True))
 def columns():
     for i, (rx, ry, h, dr, cs) in enumerate([(46, 36, 176, 110, 25), (34, 30, 118, 80, 21), (58, 40, 82, 50, 24), (40, 30, 226, 120, 27), (30, 26, 60, 40, 18), (66, 44, 138, 110, 26)]):
         s = Sculpt().add(2, 'basalt', (0, 0, h), (rx, ry, dr), r0=cs, r1=h * .16, seed=60 + i * 3, x=.12)
-        W = int(rx * 2 + cs * 1.2 + 8); H = int((h * 1.1 + ry * 2 + cs) * .72 + 14); ay = H - int((ry + cs * .5) * .71) - 5
+        W = int(rx * 2 + cs * 1.6 + 24); H = int((h * 1.1 + ry * 2 + cs) * .72 + 14); ay = H - int((ry + cs * .5) * .71) - 5
         r = random.Random(i); 
         for _ in range(5): a = r.uniform(3.6, 5.8); s.ball(r.choice(['coralv', 'corala', 'shell']), (math.cos(a) * rx, math.sin(a) * ry * .95, r.uniform(4, 22)), r.uniform(2, 4))
         put(f'column/{i}', s.draw(W, H, W / 2, ay, mossy={'basalt': .2}), W // 2, ay)
@@ -98,12 +117,23 @@ def kelp():
                 if j % 3 == 0: s.ball('corala', (p[0] + sd * 2, p[1] - 1, p[2] + 1), 1.5)
         put(f'kelp/{i}', s.draw(W, H, W / 2, H - 12), W // 2, H - 12)
 def far():
-    F = ['0b2352 0e2a5e 123269 173b74 1d4680', '091c45 0c2350 102b5d 15356a 1b4078', '07163a 0a1c45 0d2450 122d5d 18386b']
+    # three walls of spires, painted flat: the farther, the paler; only a lit cap and one shaded flank each
+    F = [('123a72', '164380', '1c4f8f'), ('0c2a5a', '0f3266', '164077'), ('07193c', '0a2149', '123260')]
     for i in range(3):
-        r = random.Random(70 + i); s = Sculpt(); W = 960; H = [96, 84, 60][i]; x = -500
-        while x < 500:
-            e = abs(x) / 480; hh = (r.uniform(.25, .75) + e ** 1.6 * .8) * [78, 66, 44][i]; R0 = r.uniform(16, 40); s.add(2, 'basalt', (x, r.uniform(-10, 10), hh), (R0, 18, hh * .7), r0=[9, 11, 13][i], r1=hh * .3, seed=r.randint(1, 999), x=.1); x += R0 * r.uniform(.9, 1.5)
-        put(f'far/ridge{i}', ramped(s.raw(W, H, W / 2, H - 5, Q=2, pitch=.22, ground=0), F[i], 1.15), W // 2, H - 5)
+        r = random.Random(70 + i); W = 960; H = [118, 92, 58][i]; o = np.zeros((H, W, 4), np.uint8); top = np.full(W, H); c = [hx(q)[0] for q in F[i]]; x = -20.; g = 0; peak = 0
+        while x < W:
+            if g <= 0: g = r.randint(3, 8); e = abs(x - 480) / 480; peak = [.42, .30, .16][i] + e ** 1.3 * [.5, .62, .75][i] * r.uniform(.55, 1.1) + r.uniform(-.06, .2); mid = g / 2; full = g; 
+            if r.random() < .12: x += r.uniform(6, 30) * (1 + i * .4); g = 0; continue
+            w = r.uniform(7, 17) * [1, 1.25, 1.5][i]; k = 1 - abs(g - mid) / full * r.uniform(.5, 1.2); h = max(4, min(H - 3, H * peak * k)); g -= 1; x0, x1 = int(max(0, x)), int(min(W, x + w)); sl = r.choice([-1, 0, 1]) * r.uniform(.1, .35); prev = None
+            for X in range(x0, x1):
+                y = int(H - h + (X - x) * sl); y = max(1, min(H - 1, y)); 
+                if y < top[X]: top[X] = y
+                col = c[0] if X > x + w * .55 else c[1]; o[y:, X, :3] = col; o[y:, X, 3] = 255; o[y:y + 2 - i // 2, X, :3] = c[2]
+            x += w * r.uniform(.78, 1.02)
+        for X in range(W): # rubble foot
+            y = int(H - 4 - 5 * abs(math.sin(X * .05 + i) * math.sin(X * .023 + 1)) - 2 * (r.random() < .3)); 
+            if y < top[X]: o[y:, X, :3] = c[0]; o[y:, X, 3] = 255
+        n = np.zeros((H, W, 3), np.float32); n[..., 2] = 1; put(f'far/ridge{i}', (o, n, np.zeros((H, W, 3), np.uint8)), W // 2, H - 5)
     s = Sculpt() # broken ship: keel, ribs, leaning masts, torn planking
     for x in range(-60, 62, 8):
         t = (x + 60) / 120; hb = 26 + 16 * (2 * t - 1) ** 2 * (1 if x > 0 else .8); 
@@ -113,9 +143,10 @@ def far():
             for j in range(7): a = j / 6; q = (x + 6 * a * a, sd * 15 * math.sin(a * 1.5) * (1 - .5 * abs(2 * t - 1)), a * hb); 
             pts = [(x + 6 * (j / 6) ** 2, sd * 15 * math.sin(j / 6 * 1.5) * (1 - .5 * abs(2 * t - 1)), j / 6 * hb) for j in range(7)]
             for j in range(6): s.cap('wood', pts[j], pts[j + 1], 1.3)
-    for z in (6, 12, 18): s.cap('wood', (-58, -9 - z * .3, z), (-20, -13 - z * .2, z), 2.6); s.cap('wood', (12, -13 - z * .2, z), (62, -9, z + 2), 2.6)
+    for z in (4, 9): s.cap('wood', (-58, -9 - z * .3, z), (-22, -13 - z * .2, z), 1.8)
+    s.cap('wood', (18, -13, 7), (62, -9, 9), 1.8)
     s.cap('wood', (-62, 0, 2), (64, 0, 3), 3); s.cap('wood', (64, 0, 3), (92, 0, 44), 2.2, 1.2); s.cap('wood', (-24, 0, 4), (-44, 0, 92), 2.2, 1.2); s.cap('wood', (-62, 0, 66), (-18, 0, 74), 1.2); s.cap('wood', (26, 0, 4), (38, 0, 62), 2, 1.4); s.cap('wood', (-44, 0, 90), (-62, 0, 40), .5)
-    put('far/wreck', ramped(s.raw(176, 104, 84, 98, pitch=.2, ground=0), '0a1c45 0c2350 102b5c 163668 1d4376 275588', 1.15), 84, 98)
+    put('far/wreck', ramped(s.raw(176, 104, 84, 98, pitch=.2, ground=0), '081d45 0a2350 0d2a5b 113366 184077', 1.15), 84, 98)
     s = Sculpt().ball('whale', (10, 0, 0), (52, 17, 19)).ball('whale', (38, 0, -3), (28, 15, 15), k=9).cap('whale', (-20, 0, 2), (-84, 0, 8), 13, 2.6, k=9)
     s.ball('whale', (-91, 0, 9), (9, 17, 2), k=3).ball('whale', (-98, -8, 10), (8, 8, 1.6), k=2).ball('whale', (-98, 8, 10), (8, 8, 1.6), k=2).cap('whale', (22, -15, -10), (4, -30, -26), 5, 2, k=3).ball('whale', (-30, 0, 15), (7, 1.5, 4), k=3)
     for j in range(4): s.cap('white', (62, -9 - j * .5, -8 - j * 2.4), (24, -13, -11 - j * 1.8), .55)
@@ -133,10 +164,10 @@ def vent_decal():
                 if 0 <= X < W and 0 <= Y < H: lev[Y, X] = max(lev[Y, X], (1 - abs(q) / (w + 1)) * min(1, l / 34 + .12))
             x += math.cos(a); y += math.sin(a) * .7; a += r.uniform(-.3, .3); l -= 1; w = max(.2, w * .985)
             if r.random() < .035 and l > 12: crack(x, y, a + r.choice([-1, 1]) * r.uniform(.5, 1.), l * .55, w * .6)
-    for k in range(7): a = k / 7 * 6.283 + r.uniform(-.3, .3); crack(W / 2 + math.cos(a) * 5, H / 2 + math.sin(a) * 3, a, r.uniform(34, 70), 2.1)
-    E = hx('2b0a12 5c1320 96202a d63a2e f56a2c ffa23a'); yy, xx = np.mgrid[0:H, 0:W]; core = 1 - np.hypot((xx - W / 2) / 13, (yy - H / 2) / 8); lev = np.maximum(lev, np.clip(core * 1.6, 0, 1))
-    q = lev > .05; o[q, :3] = E[np.clip((lev[q] * 6).astype(int), 0, 5)]; o[q, 3] = 255; e[lev > .3] = o[lev > .3][:, :3]
-    rim = np.roll(q, 1, 0) & ~q; o[rim] = (42, 96, 154, 255); rim = np.roll(q, -1, 0) & ~q; o[rim] = (8, 17, 45, 255); put('decal/vent', (o, n, e), W // 2, H // 2)
+    for k in range(6): a = k / 6 * 6.283 + r.uniform(-.5, .5); crack(W / 2 + math.cos(a) * 5, H / 2 + math.sin(a) * 3, a, r.uniform(16, 44), 1.5)
+    E = hx('060c22 0a1230 1c0f26 5c1320 b8302a f56a2c'); yy, xx = np.mgrid[0:H, 0:W]; core = 1 - np.hypot((xx - W / 2) / 9, (yy - H / 2) / 5.5); rr = np.hypot((xx - W / 2) / 60, (yy - H / 2) / 38); lev = np.maximum(lev * np.clip(1.15 - rr * .9, .12, 1), np.clip(core * 1.7, 0, 1))
+    q = lev > .05; o[q, :3] = E[np.clip((lev[q] * 6).astype(int), 0, 5)]; o[q, 3] = 255; e[lev > .5] = o[lev > .5][:, :3]
+    rim = np.roll(q, 1, 0) & ~q; o[rim] = (27, 87, 156, 255); put('decal/vent', (o, n, e), W // 2, H // 2)
 def bits():
     """particles: 1..7 px hand-set shapes"""
     def g(name, rows, cols, em=0):

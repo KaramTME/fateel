@@ -12,7 +12,8 @@ R.update({
  'whale': hx('071029 0c1d42 14305f 1f4980 32689f 5590bd 8dbdd6'), 'kelp': hx('051a22 08302f 0f4b40 1b6e50 34955f 66bb70 a9dc8c'),
  'wood': hx('0a0c1c 16182c 262640 3a3650 544a5c 74665e 988a72'),
 })
-MATS = ['basalt', 'moss', 'shell', 'coralr', 'corala', 'coralv', 'coralt', 'chim', 'white', 'whale', 'kelp', 'wood', 'pebble']
+R['ped'] = hx('060a1c 0a1430 112450 1b3d75 2f619b 5190ba 86bfd4 c9ecee')
+MATS = ['basalt', 'moss', 'shell', 'coralr', 'corala', 'coralv', 'coralt', 'chim', 'white', 'whale', 'kelp', 'wood', 'pebble', 'ped']
 class Sculpt:
     def __init__(s): s.p = []
     def add(s, t, mat, a, b=(0, 0, 0), r0=0, r1=0, k=0, amp=0, freq=.1, seed=1, x=0):
@@ -21,6 +22,7 @@ class Sculpt:
         elif t == 2: c = (a[0], a[1], a[2] / 2); rad = math.hypot(max(b[0], b[1]) + r0, a[2] / 2 + r1) + 3
         elif t == 3: c, rad = a, r0 + r1 + amp * 2
         elif t == 4: c, rad = a, math.sqrt(sum(q * q for q in b)) + r0 + amp * 2
+        elif t == 6: c = (a[0], a[1], a[2] / 2); rad = math.hypot(b[0] * 1.2, a[2] / 2) + 3
         else: c = (a[0] + b[0] / 2, a[1], a[2] + b[2] / 2); rad = math.hypot(r0 + abs(b[0]), b[2] / 2 + 3) + 3
         s.p.append([t, MATS.index(mat), k, amp, freq, *a, *b, r0, r1, seed, x, 0, *c, rad]); return s
     def ball(s, m, c, r, **k): return s.add(0, m, c, (r, r, r) if np.isscalar(r) else r, **k)

@@ -16,7 +16,7 @@ static float prim(const float *q, V p, float *tone, float *em) {
     if (r > 1) d = fmaxf(bound, .25f); else {
       float flat = q[14]; float top = a.z + (r < flat ? (r1 - .5f) * 1.4f : -(r - flat) / (1 - flat) * b.z * (.45f + .9f * r1) + (r2 - .5f) * q[12]); if (top < 1.5f) top = 1.5f;
       float jn = 9 + 5 * r2, seg = fmodf(p.z + r1 * 40, jn); float groove = (seg < .9f ? .5f : 0); float jit = (h2((int)((p.z + r1 * 40) / jn), id, sd) - .5f) * .8f; // horizontal joints: segments slightly out of line
-      float side = .55f + groove + jit * .5f - e, tp = p.z - top - ((x - a.x - cx) * (r2 - .5f) + (y - a.y - cy) * (r1 - .5f)) * .06f + fmaxf(0, .5f - n3(mul(p, .35f), sd + 9)) * .5f;
+      float side = .55f + groove + jit * 1.9f + .4f - e, tp = p.z - top - ((x - a.x - cx) * (r2 - .5f) + (y - a.y - cy) * (r1 - .5f)) * .06f + fmaxf(0, .5f - n3(mul(p, .35f), sd + 9)) * .5f;
       d = smax(side, tp, 1.6f); *tone = (r1 - .5f) * .2f + (seg < 1.4f ? -.08f : 0) + jit * .1f; if (d > bound) d = bound; } }
   else if (t == 3) { V u = sub(p, a); float c = cosf(q[14]), s = sinf(q[14]); float y = u.y * c - u.z * s, z = u.y * s + u.z * c; float w = sqrtf(u.x * u.x + y * y) - q[11]; d = sqrtf(w * w + z * z) - q[12]; }
   else if (t == 4) { V u = sub(p, a); float c = cosf(q[14]), s = sinf(q[14]); V w = v3(fabsf(u.x * c + u.y * s) - b.x, fabsf(u.y * c - u.x * s) - b.y, fabsf(u.z) - b.z); V o = v3(fmaxf(w.x, 0), fmaxf(w.y, 0), fmaxf(w.z, 0)); d = len(o) + fminf(fmaxf(w.x, fmaxf(w.y, w.z)), 0) - q[11]; }
@@ -24,6 +24,11 @@ static float prim(const float *q, V p, float *tone, float *em) {
     float h = clampf((p.z - a.z) / b.z, 0, 1.0f); float cxo = a.x + b.x * h * h, cyo = a.y; float th = atan2f(p.y - cyo, p.x - cxo); float rr = sqrtf((p.x - cxo) * (p.x - cxo) + (p.y - cyo) * (p.y - cyo));
     float R = q[12] + (q[11] - q[12]) * powf(1 - h, 1.7f) + 1.1f * sinf(p.z * .55f + n3(mul(p, .12f), sd) * 3) + .8f * sinf(th * 5 + p.z * .16f + sd); d = fmaxf(rr - R, p.z - a.z - b.z - n2(th * 2, sd, 3) * 2) * .6f;
     float hole = rr - q[12] * .62f; if (p.z > a.z + b.z * .45f) { float dn = -hole; if (dn > d) { d = dn * .8f; } if (hole < .8f) *em = sstep(a.z + b.z + 1, a.z + b.z - 7, p.z); } float v = n3(v3(p.x * .16f, p.y * .16f, p.z * .1f), sd + 5); if (v > .36f && h < .8f && h > .04f) *em = fmaxf(*em, sstep(.36f, .55f, v) * (1 - h)); *tone = v * .1f; }
+  else if (t == 6) { // one dressed pedestal: hexagon with a worn lip; a = centre + top z, b.x apothem, b.y squash, b.z lip depth, x = turn
+    float c = cosf(q[14]), s = sinf(q[14]), ux = (p.x - a.x) * c + (p.y - a.y) * s, uy = ((p.y - a.y) * c - (p.x - a.x) * s) / b.y; float wob = n3(mul(p, .09f), sd) * 1.1f;
+    float ax_ = fabsf(ux), ay_ = fabsf(uy), e = fmaxf(ax_ * .866f + ay_ * .5f, ay_) - b.x + wob; float jn = 8.5f, zz = p.z + sd % 7, seg = zz - floorf(zz / jn) * jn, jit = (h2((int)floorf(zz / jn), sd, 5) - .5f);
+    float side = e + (seg < 1.1f && p.z < a.z - 4 ? .9f : 0) + jit * .7f; float in = sstep(-5.2f, -3.6f, e); float tp = p.z - a.z + b.z * (1 - in) - fbm3(mul(p, .14f), 3, sd + 9) * .9f;
+    float cr = fabsf(ux * sinf(sd * 1.3f) + uy * cosf(sd * 1.3f) + n3(mul(p, .11f), sd + 2) * 7 - (sd % 5 - 2) * 4); tp += (1 - sstep(.3f, 1.2f, cr)) * 1.3f; d = smax(side, tp, 1.5f) * .9f; *tone = jit * .14f + (in > .5f ? -.06f + fbm3(mul(p, .09f), 3, sd + 30) * .34f : .1f); if (d > 9) d = fmaxf(9 * .9f, len(v3(fmaxf(e, 0), 0, fmaxf(tp, 0))) * .8f); }
   if (q[3] != 0 && d < 7) { float n = fbm3(mul(p, q[4]), 4, sd + 20); d -= q[3] * n * 2; *tone += n * .22f; d *= .75f; }
   return d; }
 static S map(V p) { S s = {1e9, 0, 0, 0}; for (int i = 0; i < N; i++) { const float *q = P + i * PF; V c = v3(q[16], q[17], q[18]); float bd = len(sub(p, c)) - q[19]; if (bd > s.d + 4 || (bd > 8 && (s.d > bd))) { if (bd < s.d) s.d = bd; continue; }

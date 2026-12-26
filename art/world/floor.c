@@ -12,7 +12,7 @@ static float Yref; // world Y of row 230: "centre" of the play area
 typedef struct { float h, em, tone; int m; } S;
 static float stoneMask(float x, float y) { // where the pavement surfaces: patches to the sides, calm silt in the middle
   float c = sqrtf(x * x * .62f + (y - Yref) * (y - Yref) * .55f);
-  return fbm2(x * .0062f + 3.1f, y * .0062f, 3, 11) * 1.5f + sstep(90, 330, c) * .62f - .43f;
+  return fbm2(x * .0066f + 3.1f, y * .0066f, 3, 11) * 1.55f + sstep(110, 360, c) * .74f - .68f - sstep(420, 900, y - Yref) * .3f;
 }
 static S surf(float x, float y) {
   S s; s.m = SILT; s.em = 0; s.tone = 0;
@@ -20,15 +20,16 @@ static S surf(float x, float y) {
   float msk = stoneMask(x, y);
   // ripples: warped, forking crests with sharp lee sides
   float wx = fbm2(x * .017f, y * .02f, 3, 21), wy = fbm2(x * .05f, y * .06f, 2, 31);
-  float ph = (y * .97f + x * .22f) * .092f + wx * 2.9f + wy * .55f; float f = ph - floorf(ph);
+  float ph = (y * .97f + x * .22f) * .071f + wx * 2.6f + wy * .5f; float f = ph - floorf(ph);
   float rip = f < .68f ? f / .68f : (1 - f) / .32f; rip = rip * rip * (3 - 2 * rip);
   float ph2 = (y * .8f - x * .5f) * .21f + wx * 4 + wy; float r2 = .5f + .5f * sinf(ph2 * 6.283f);
-  float ramp = .55f + .75f * n2(x * .012f + 9, y * .014f, 41); ramp = clampf(ramp, .12f, 1.15f);
-  float silt = dune + rip * 2.5f * ramp + r2 * .5f * (1.2f - ramp) + fbm2(x * .22f, y * .25f, 2, 51) * .5f;
+  float ramp = .55f + .75f * n2(x * .012f + 9, y * .014f, 41); ramp = clampf(ramp, .3f, 1.15f);
+  float silt = dune + rip * 3.5f * ramp + r2 * .5f * (1.2f - ramp) + fbm2(x * .22f, y * .25f, 2, 51) * .5f;
   s.tone = fbm2(x * .021f, y * .024f, 3, 71) * .16f + (h2((int)floorf(x * .9f), (int)floorf(y * .9f), 5) - .5f) * .05f;
   s.h = silt;
   if (msk > -.35f) {
     int id; float cx, cy; float e = hexv(x + fbm2(x * .07f, y * .07f, 2, 61) * 5, y + fbm2(x * .07f + 40, y * .07f, 2, 62) * 5, 31, .42f, 5, &id, &cx, &cy);
+    if (((id >> 9) & 7) < 2) { int id2; float c2, d2; float e2 = hexv(x + fbm2(x * .07f, y * .07f, 2, 61) * 5, y + fbm2(x * .07f + 40, y * .07f, 2, 62) * 5, 15, .5f, 6, &id2, &c2, &d2); if (e2 < e) e = e2; id = id2; cx = c2; cy = d2; }
     float cm = stoneMask(cx, cy), r = (id % 1000) / 1000.f, r1 = (id / 1000 % 1000) / 1000.f, r3 = (id / 77 % 1000) / 1000.f;
     float top = dune + clampf((cm + .16f) * 19, -9, 7.5f) + (r - .5f) * 7.5f + ((x - cx) * (r1 - .5f) + (y - cy) * (r3 - .5f)) * .16f;
     float bev = sstep(.2f, 3.2f, e); float wear = fbm2(x * .13f, y * .13f, 3, 81);
@@ -37,7 +38,7 @@ static S surf(float x, float y) {
     float lay = silt - clampf(cm * 13, 0, 7) ; // silt thins out over the pavement and pools in the joints
     float h = smax(st, lay, 1.6f);
     if (st > lay - .25f) { s.m = STONE; s.tone = (r - .5f) * .2f + wear * .2f + (r1 > .86f ? .1f : 0);
-      if (fbm2(x * .055f + 70, y * .055f, 3, 91) > .13f && e > 1.2f && wear > -.2f) { s.m = MOSS; s.tone = wear * .25f; h += .9f + wear; } }
+      if (fbm2(x * .055f + 70, y * .055f, 3, 91) > .27f && e > 1.2f && wear > -.12f) { s.m = MOSS; s.tone = wear * .25f; h += .9f + wear; } }
     else if (e < 2.4f && cm > .12f) { float g = fbm2(cx * .013f + 5, cy * .013f, 2, 99); if (g > .1f) { s.em = sstep(2.4f, .2f, e) * sstep(.1f, .27f, g) * (.75f + .5f * n2(x * .12f, y * .12f, 4)); } }
     s.h = h;
   }
@@ -62,7 +63,7 @@ static S surf(float x, float y) {
   return s;
 }
 int main(int c, char **v) {
-  int W = atoi(v[1]), H = atoi(v[2]), y0 = c > 4 ? atoi(v[4]) : 0, y1 = c > 5 ? atoi(v[5]) : H, x0 = c > 6 ? atoi(v[6]) : 0, x1 = c > 7 ? atoi(v[7]) : W; const int Q = 3; Yref = Yv(230);
+  int W = atoi(v[1]), H = atoi(v[2]), y0 = c > 4 ? atoi(v[4]) : 0, y1 = c > 5 ? atoi(v[5]) : H, x0 = c > 6 ? atoi(v[6]) : 0, x1 = c > 7 ? atoi(v[7]) : W; const int Q = getenv("FQ") ? atoi(getenv("FQ")) : 3; Yref = Yv(230);
   FILE *f = fopen(v[3], "wb");
   float *row = malloc(sizeof(float) * 8 * (x1 - x0));
   for (int j = y0; j < y1; j++) { memset(row, 0, sizeof(float) * 8 * (x1 - x0));

@@ -88,7 +88,7 @@ export class Engine {
       }
       // foreground frame: big, dark, half out of the picture
       if (H > 230) {
-        const f = { amb: 0.34, key: 1e4, bio: 0.5 }, kx = wide ? 26 : 4;
+        const f = { amb: 0.5, key: 1e4, bio: 0.5 }, kx = wide ? 26 : 4;
         tryPut(side < 0 ? 'kelp/0' : 'kelp/1', at(kx + 10), H + 16, { ...f, sway: 7, flip: side > 0 }, 0.9); if (wide) tryPut('kelp/0', at(kx + 48), H + 40, { ...f, sway: 7, flip: side < 0 }, 0.9);
         put(side < 0 ? 'column/2' : 'rock/0', at(wide ? 8 : -22), H + (wide ? 14 : 24), { ...f, key: 1e4 + 1, flip: side > 0 }); if (wide) put(side < 0 ? 'rock/6' : 'coral/1', at(66), H + 14, { ...f, key: 1e4 + 2, flip: side > 0 });
       }
@@ -228,12 +228,12 @@ export class Engine {
     const L = this.L!, s = this.state!, seat = a.seat, t = this.time, sink = going * 34, plat = seat.tall ? 'platform/win' : seat.big ? `platform/${a.plat}` : `platform/s${a.plat}`, rise = seat.tall ? Math.round((1 - this.spot) * 40) : 0; const x = Math.round(a.x), y = Math.round(a.y), top = topOf(seat) - seat.y + y;
     const hp = a.hop < 1 ? a.hop : 1, op = 1 - going, bw = L.box.hw * 2;
     sh = this.shadow(sh, x + 5, y + 5, bw * 1.26, bw * 0.86, 0.55 * op, 0.45);
-    const sc = a.scorch; this.cmd(this.art.anims.has(plat) ? plat : `platform/${a.plat}`, x, y + seat.sink + sink + rise, y, { op, amb: 1 - 0.55 * sc, flip: a.plat % 2 === 1, key: y - 1, bio: 0.35, tint: sc > 0.02 ? [1 + 0.3 * sc, 1 - 0.25 * sc, 1 - 0.35 * sc] : WHITE }); if (sc > 0.35 && !this.freeze && this.rnd() < 0.05) this.bit('bit/ember', x + this.R(-20, 20), y, y - top, { vz: this.R(8, 24), max: 0.9 });
+    const sc = a.scorch; this.cmd(this.art.anims.has(plat) ? plat : `platform/${a.plat}`, x, y + seat.sink + sink + rise, y, { op, amb: 1.3 - 0.75 * sc, flip: a.plat % 2 === 1, key: y - 1, bio: 0.35, tint: sc > 0.02 ? [1 + 0.3 * sc, 1 - 0.25 * sc, 1 - 0.35 * sc] : WHITE }); if (sc > 0.35 && !this.freeze && this.rnd() < 0.05) this.bit('bit/ember', x + this.R(-20, 20), y, y - top, { vz: this.R(8, 24), max: 0.9 });
     const lift = hp < 1 ? Math.round(Math.sin(Math.min(1, hp * 1.1) * Math.PI) * 26 + (1 - ease(hp)) * 14) : 0, bob = this.mood(a) === 'idle' && !s.reducedMotion ? Math.round(Math.sin(t * 1.7 + a.ph) * 0.8) : 0, sway = a.flinch > 0 && a.p.alive ? Math.round(Math.sin(t * 46) * a.flinch * 1.4) : 0, feet = top + 6 + rise + sink - lift - bob;
     const name = `${a.p.avatar}/${a.anim || 'idle'}`, dim = a.dead; this.cmd(`${a.p.avatar}/idle`, 0, 0, 0) ? this.nc-- : 0;
     // a small shade pooled under the feet, drawn as a flat dithered decal
     this.cmd('bit/blob', x + 1, top + 7 + rise + sink, y, { key: y - 0.5, op: (0.62 - lift * 0.01) * op, mode: 1, amb: 0.2, w: 46, h: 17 });
-    if (this.art.anims.has(`${a.p.avatar}/idle`)) this.cmd(name, x + sway, feet, y + 2, { flip: a.flip, op: op * (1 - dim * 0.42) * (hp < 1 ? clamp(hp * 4, 0, 1) : 1), desat: Math.max(a.off * 0.85, dim * 0.8), tint: dim > 0.02 ? [1 - 0.25 * dim, 1 - 0.05 * dim, 1 + 0.1 * dim] : a.off > 0.02 ? [1 - 0.3 * a.off, 1 - 0.28 * a.off, 1 - 0.2 * a.off] : WHITE, amb: 1.25, emis: 1 - dim * 0.8 }, t - a.t0, a.anim === 'hurt');
+    if (this.art.anims.has(`${a.p.avatar}/idle`)) this.cmd(name, x + sway, feet, y + 2, { flip: a.flip, op: op * (1 - dim * 0.42) * (hp < 1 ? clamp(hp * 4, 0, 1) : 1), desat: Math.max(a.off * 0.85, dim * 0.8), tint: dim > 0.02 ? [1 - 0.25 * dim, 1 - 0.05 * dim, 1 + 0.1 * dim] : a.off > 0.02 ? [1 - 0.3 * a.off, 1 - 0.28 * a.off, 1 - 0.2 * a.off] : WHITE, amb: 1.55, bio: -0.15, emis: 1 - dim * 0.8 }, t - a.t0, a.anim === 'hurt');
     else this.stand(a, x + sway, feet, op);
     return sh;
   }
@@ -244,18 +244,18 @@ export class Engine {
     const hov = fly ? 0 : Math.round(Math.sin(t * (1.6 + lv * 0.9)) * 2.4), j = lv === 3 && !fly && !this.state!.reducedMotion ? Math.round((this.rnd() - 0.5) * 2.4) : 0, y = w.y - w.z + hov, x = w.x + j;
     sh = this.shadow(sh, w.x, w.y + 4, 40 - Math.min(16, w.z * 0.12), 20 - Math.min(9, w.z * 0.06), 0.42, 0.2);
     const a = this.art.anims.get(want), sq = w.wait > 0 && w.hop && w.rise >= 1 ? -0.16 : w.squash > 0 ? -0.2 * w.squash * Math.cos(w.squash * 9) : fly ? 0.16 * Math.sin(w.t * Math.PI) : 0, rs = mix(0.35, 1, ease(w.rise));
-    if (a) { const f = a.frames[0]; this.cmd(want, x, y, w.y + 6, { flip: fly ? w.tx < w.fx : w.flip, w: Math.round(f[2] * (1 + (fly ? sq : -sq)) * rs), h: Math.round(f[3] * (1 + (fly ? -sq : sq)) * rs), key: w.y + 6, amb: 1.15, emis: 1 }, t - w.t0); }
+    if (a) { const f = a.frames[0]; this.cmd(want, x, y, w.y + 6, { flip: fly ? w.tx < w.fx : w.flip, w: Math.round(f[2] * (1 + (fly ? sq : -sq)) * rs), h: Math.round(f[3] * (1 + (fly ? -sq : sq)) * rs), key: w.y + 6, amb: 1.3, bio: -0.1 }, t - w.t0); }
     else { this.cmd('rock/3', x, y + 8, w.y + 6, { w: Math.round(40 * (1 - sq) * rs), h: Math.round(34 * (1 + sq) * rs), tint: [1.5, 0.7, 0.6] }); this.cmd('bit/ember', x, y - 18, w.y + 7, { mode: 3, key: w.y + 7 }); this.cmd('bit/ember', x - 7, y - 2, w.y + 7, { mode: 3, key: w.y + 7 }); this.cmd('bit/ember', x + 7, y - 2, w.y + 7, { mode: 3, key: w.y + 7 }); }
     void L; return sh;
   }
   private far() {
     const L = this.L!, W = L.W, h = L.hor, t = this.time, k = -4e4, cx = W / 2; const drift = Math.round(Math.sin(t * 0.05) * 3);
-    this.cmd('far/ridge0', cx + drift, h - 16, h, { mode: 2, key: k, op: 1 });
-    const wh = this.whale; if (wh.t > 0) { const x = wh.dir > 0 ? -110 + wh.t * 11 : W + 110 - wh.t * 11; this.cmd('far/whale', x, h * 0.42 + Math.sin(t * 0.3) * 4, h, { mode: 2, key: k + 1, flip: wh.dir < 0, sway: 0 }); }
-    this.cmd('far/ridge1', cx - drift + 7, h - 7, h, { mode: 2, key: k + 2 }); this.cmd('far/wreck', cx + Math.min(W * 0.3, 210) - 6, h + 3, h, { mode: 2, key: k + 3 });
+    this.cmd('far/ridge0', cx + drift, h - 6, h, { mode: 2, key: k, amb: -0.95 });
+    const wh = this.whale; if (wh.t > 0) { const x = wh.dir > 0 ? -110 + wh.t * 11 : W + 110 - wh.t * 11; this.cmd('far/whale', x, h * 0.42 + Math.sin(t * 0.3) * 4, h, { mode: 2, key: k + 1, flip: wh.dir < 0, amb: -0.4 }); }
+    this.cmd('far/ridge1', cx - drift + 7, h + 1, h, { mode: 2, key: k + 2, amb: -0.8 }); this.cmd('far/wreck', cx + Math.min(W * 0.3, 210) - 6, h + 5, h, { mode: 2, key: k + 3, amb: -0.6 });
     // two shoals turning together
     for (let g = 0; g < 2; g++) for (let i = 0; i < 17; i++) { const u = t * (0.1 + g * 0.03) + g * 2.4, a = i * 2.4, q = Math.sqrt(i) * (5.2 + Math.sin(t * 0.7 + g) * 1.2), X = cx + Math.cos(u) * W * 0.36 + Math.cos(a) * q * 1.6, Y = h * (0.52 + g * 0.16) + Math.sin(u * 1.7) * h * 0.13 + Math.sin(a) * q * 0.6 + Math.sin(t * 2 + i) * 1.1; this.cmd('bit/fish', X, Y, h, { mode: 2, key: k + 4 + g, flip: Math.sin(u) > 0 }, (t * 1 + i * 0.17)); }
-    this.cmd('far/ridge2', cx, h + 1, h, { mode: 2, key: k + 7 });
+    this.cmd('far/ridge2', cx, h + 7, h, { mode: 2, key: k + 7, amb: -0.62 });
     const ry = this.ray; if (ry.t > 0) { const p = ry.t / 30, x = ry.dir > 0 ? mix(-40, W + 40, p) : mix(W + 40, -40, p), fl = Math.sin(t * 2.1); this.cmd('far/ray', x, h + 26 + ry.y * 30 + Math.sin(t * 0.6) * 6, 0, { mode: 2, key: k + 9, w: Math.round(50 + fl * 6), flip: ry.dir < 0, op: 0.9 }); }
   }
   draw() {
@@ -274,9 +274,9 @@ export class Engine {
     u.uRes.set([L.W, L.H, L.hor + shy, t]); u.uAmb.set([dim * (1 - hs * 0.06) * (1 - this.spot * 0.3), (this.quality ? 0.62 : 0.4) * dim, this.flash * this.flash, 0]);
     u.uLP.set([w.x, w.y - w.z, w.y + w.z, 118 + hs * 34, this.glow.x, this.glow.y - this.glow.z, this.glow.y + this.glow.z, 190 + this.glow.a * 40]); u.uLC.set([1, 0.62 - hs * 0.07, 0.34 - hs * 0.05, bright * (0.62 + hs * 0.27), ...this.glow.c, this.glow.a]);
     const vs = [...this.vents].slice(0, 2); for (let i = 0; i < 2; i++) { const v = vs[i], q = 8 + i * 4; if (v) { u.uLP.set([v.x, v.y - v.h * 0.6, v.y + v.h * 0.6, 95], q); u.uLC.set([1, 0.42, 0.18, 0.42 * (0.85 + 0.15 * Math.sin(t * 3.1 + i * 2) * Math.sin(t * 7.3))], q); } else u.uLC.fill(0, q, q + 4); }
-    u.uWave.set([this.wave.x, this.wave.y, this.wave.r, this.wave.a]); u.uWaveC.set([...this.wave.c, 0]); if (win) u.uSpot.set([win.x, win.y, 74, this.spot]); else u.uSpot.fill(0);
+    u.uRing.set([L.cx, L.cy, Math.max(40, L.rx), Math.max(40, L.ry)]); u.uWave.set([this.wave.x, this.wave.y, this.wave.r, this.wave.a]); u.uWaveC.set([...this.wave.c, 0]); if (win) u.uSpot.set([win.x, win.y, 74, this.spot]); else u.uSpot.fill(0);
     const pl = g.floor.uniforms.uPl as Float32Array, p2 = g.floor.uniforms.uPl2 as Float32Array; pl.fill(0); p2.fill(0); let i = 0; for (const a of this.actors.values()) { if (i > 11) break; pl.set([a.x, a.y + shy, L.box.hw * (a.seat.big ? 0.9 : 0.88), 0], i * 4); p2.set([a.seat.tall ? 74 : a.seat.big ? 26 : 18, 0, 0, 0], i * 4); i++; }
-    const f = g.fin.uniforms as Record<string, Float32Array>, q = this.quality, [ow, oh] = g.oldSize; f.uRes.set([L.W, L.H, L.hor, t]); f.uOut.set([g.k, q ? (g.k > 2 ? 0.13 : 0.09) : 0, q === 2 ? 0.95 : 0, calm ? 0 : this.chroma * this.chroma * 2.4]);
+    const f = g.fin.uniforms as Record<string, Float32Array>, q = this.quality, [ow, oh] = g.oldSize; f.uRes.set([L.W, L.H, L.hor, t]); f.uOut.set([g.k, q ? (g.k > 2 ? 0.075 : 0.05) : 0, q === 2 ? 0.95 : 0, calm ? 0 : this.chroma * this.chroma * 2.4]);
     f.uShock.set([this.shock.x, this.shock.y, this.shock.r, this.shock.a]); f.uPost.set([1 * dim, this.dissolve, 0.05, 0.62]); f.uOldS.set([ow / L.W, oh / L.H, ow, oh]); f.uSpot.set([win?.x ?? 0, win ? win.y + shy : 0, 52, win ? this.spot : 0]);
     g.render(this.nc, sh, 0, q === 2);
   }

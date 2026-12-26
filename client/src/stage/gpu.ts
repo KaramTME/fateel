@@ -35,7 +35,7 @@ export async function loadArt(base = '/art/'): Promise<Art> {
 /** 32x32x32 nearest-colour table over the shared palette, with in-between steps, as one 1024x32 strip. */
 function lut() {
   const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), pal: number[][] = [];
-  const extra = [['#04070f', '#070d1c', '#0b1530', '#0f1f45', '#142c5c', '#1b3c75', '#24508f', '#3168a8', '#4684bf', '#62a2d1', '#8bc2e0', '#bfe2ee', '#f2fbff'],
+  const extra = [['#040a24', '#071335', '#0a1f4d', '#0d2e68', '#124184', '#1b579c', '#2a72b2', '#4391c5', '#6cb6d8', '#a6dcea', '#dff6f8'], ['#060a1c', '#0c1532', '#152349', '#203a68', '#32568a', '#4f7ba8', '#79a4c4', '#aecfde', '#e0f2f4'], ['#04070f', '#070d1c', '#0b1530', '#0f1f45', '#142c5c', '#1b3c75', '#24508f', '#3168a8', '#4684bf', '#62a2d1', '#8bc2e0', '#bfe2ee', '#f2fbff'],
     ['#080a18', '#111731', '#1b2547', '#28365e', '#3a4a74', '#50628b', '#6c7fa2', '#8d9db8', '#b4c0d0', '#dde5ea'], ['#07141f', '#0a2432', '#0e3a48', '#14545b', '#1f7070', '#339084', '#5bb39a', '#96d3b4', '#d2f0d4'],
     ['#140a1c', '#2a1430', '#472049', '#6d2f62', '#99467a', '#c46a92', '#e59aad', '#f7cfd0'], ['#120a14', '#2c141c', '#4c2024', '#74322a', '#a04c32', '#cb7440', '#eba35c', '#f9d08c', '#fff0ce'], ['#201c1c', '#3a3532', '#5c5549', '#857b66', '#b0a588', '#d8cdb0']];
   for (const r of [...Object.values(PALETTE), ...extra]) { const c = r.map(hex); c.forEach((a, i) => { pal.push(a); const b = c[i + 1]; if (b) pal.push(a.map((v, j) => Math.round((v + b[j]) / 2))); }); }
@@ -54,7 +54,7 @@ const arr = (n: number) => ({ value: new Float32Array(n * 4), type: 'vec4<f32>' 
 export class Gpu {
   r = new WebGLRenderer(); uw = 0; W = 1; H = 1; k = 1; data: Float32Array<ArrayBuffer>; shadowData: Float32Array<ArrayBuffer>;
   private inst!: Buffer; private sinst!: Buffer; private quad!: Geometry; private sprites!: Geometry; private shades!: Geometry;
-  world = new UniformGroup({ uRes: v4(), uAmb: v4(), uLP: arr(4), uLC: arr(4), uWave: v4(), uWaveC: v4(), uSpot: v4(), uFlip: { value: new Float32Array([1, 0, 0, 0]), type: 'vec4<f32>' } });
+  world = new UniformGroup({ uRes: v4(), uAmb: v4(), uLP: arr(4), uLC: arr(4), uWave: v4(), uWaveC: v4(), uSpot: v4(), uRing: v4(), uFlip: { value: new Float32Array([1, 0, 0, 0]), type: 'vec4<f32>' } });
   floor = new UniformGroup({ uPl: arr(12), uPl2: arr(12) });
   fin = new UniformGroup({ uRes: v4(), uOut: v4(), uShock: v4(), uPost: v4(), uOldS: v4(), uSpot: v4(), uCalm: v4(), uFlip: { value: new Float32Array([1, 0, 0, 0]), type: 'vec4<f32>' } });
   private back!: Shader; private spr!: Shader; private sha!: Shader; private blooms: { s: Shader; u: UniformGroup }[] = []; private final!: Shader;
