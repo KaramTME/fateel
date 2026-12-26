@@ -7,7 +7,7 @@ export const LIMITS = { minPlayers: 2, maxPlayers: 10, maxSpectators: 20, nameMa
 export const CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
 export const CODE_RE = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/;
 
-export const AVATARS = ['camel', 'cat', 'falcon', 'date', 'cactus', 'hedgehog', 'watermelon', 'coffee', 'octopus', 'owl', 'lantern', 'turtle'] as const;
+export const AVATARS = ['crab', 'octopus', 'seahorse', 'jelly', 'turtle', 'manta', 'nautilus', 'eel', 'lobster', 'slug', 'hammerhead', 'isopod'] as const;
 export type AvatarId = (typeof AVATARS)[number];
 
 export const REACTIONS = ['😂', '🔥', '😱', '👏', '💀', '😴'] as const;
