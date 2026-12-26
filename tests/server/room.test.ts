@@ -44,7 +44,7 @@ function setup(n = 3, settings: Partial<Settings> = {}, opt: { size?: number; se
   };
   const room = new Room('BCDF', d, settings, opt.quick);
   const people: Member[] = [];
-  for (let i = 0; i < n; i++) { const r = room.join('uid' + i, { name: 'لاعب' + i, avatar: 'cat' }); if (!r.ok) throw new Error(r.error); people.push(r.member); }
+  for (let i = 0; i < n; i++) { const r = room.join('uid' + i, { name: 'لاعب' + i, avatar: 'crab' }); if (!r.ok) throw new Error(r.error); people.push(r.member); }
   let k = 0;
   const holder = () => room.byId(room.holder)!;
   const good = (text = 'a' + ++k) => { c.run(TIMING.submitGap); return room.answer(holder(), text, room.turn); };
@@ -58,13 +58,13 @@ describe('lobby', () => {
   it('needs two connected players and only the host may start', () => {
     const { room, people } = setup(1);
     expect(room.start(people[0])).toBe('need_players');
-    const b = room.join('uidB', { name: 'ب', avatar: 'owl' }); if (!b.ok) throw 0;
+    const b = room.join('uidB', { name: 'ب', avatar: 'eel' }); if (!b.ok) throw 0;
     expect(room.start(b.member)).toBe('not_host');
     expect(room.start(people[0])).toBeNull();
   });
   it('seats ten, sends the eleventh to the stands, and keeps names apart', () => {
     const { room } = setup(10);
-    const r = room.join('x', { name: 'لاعب0', avatar: 'cat' }); if (!r.ok) throw 0;
+    const r = room.join('x', { name: 'لاعب0', avatar: 'crab' }); if (!r.ok) throw 0;
     expect(r.member.spectator).toBe(true); expect(r.member.name).not.toBe('لاعب0');
   });
   it('lock, kick and ban', () => {
@@ -72,10 +72,10 @@ describe('lobby', () => {
     expect(room.kick(people[1], people[2].id)).toBe('not_host');
     expect(room.kick(people[0], people[2].id)).toBeNull();
     expect(kicked).toEqual([people[2].id + 'kicked']);
-    expect(room.join('uid2', { name: 'عائد', avatar: 'cat' })).toEqual({ ok: false, error: 'kicked' });
+    expect(room.join('uid2', { name: 'عائد', avatar: 'crab' })).toEqual({ ok: false, error: 'kicked' });
     room.update(people[0], { locked: true });
-    expect(room.join('new', { name: 'جديد', avatar: 'cat' })).toEqual({ ok: false, error: 'locked' });
-    expect(room.join('uid1', { name: 'لاعب1', avatar: 'cat' }).ok).toBe(true); // already inside
+    expect(room.join('new', { name: 'جديد', avatar: 'crab' })).toEqual({ ok: false, error: 'locked' });
+    expect(room.join('uid1', { name: 'لاعب1', avatar: 'crab' }).ok).toBe(true); // already inside
   });
   it('cleans hostile settings', () => {
     const { room, people } = setup(2);
@@ -210,13 +210,13 @@ describe('rematch', () => {
   });
   it('late joiners watch, then play in the next match; the host can bring everyone back to the lobby', () => {
     const s = setup(2, { hearts: 1 }); s.start();
-    const late = s.room.join('late', { name: 'متأخر', avatar: 'owl' }); if (!late.ok) throw 0; expect(late.member.spectator).toBe(true);
+    const late = s.room.join('late', { name: 'متأخر', avatar: 'eel' }); if (!late.ok) throw 0; expect(late.member.spectator).toBe(true);
     finish(s); expect(s.room.lobby(s.room.byId(s.room.hostId)!)).toBeNull(); expect(s.room.phase).toBe('lobby'); expect(late.member.spectator).toBe(false);
     s.start(); expect(late.member.alive).toBe(true);
   });
   it('quick rooms run themselves', () => {
     const s = setup(1, {}, { quick: true }); s.c.run(60_000); expect(s.room.phase).toBe('lobby');
-    s.room.join('b', { name: 'ب', avatar: 'cat' }); s.c.run(TIMING.quickLobby); expect(s.room.phase).toBe('intro');
+    s.room.join('b', { name: 'ب', avatar: 'crab' }); s.c.run(TIMING.quickLobby); expect(s.room.phase).toBe('intro');
     finish(s); s.c.run(TIMING.quickResults); expect(s.room.phase).toBe('lobby'); s.c.run(TIMING.quickLobby); expect(s.room.phase).toBe('intro');
   });
 });
@@ -224,7 +224,7 @@ describe('rematch', () => {
 describe('connections', () => {
   it('a player who returns keeps their seat, hearts and meter', () => {
     const s = setup(3); s.start(); const h = s.holder(); s.good('a1'); const before = [h.hearts, h.progress, h.id];
-    s.room.disconnect(h); s.c.run(5000); const r = s.room.join('uid' + s.people.indexOf(h), { name: h.name, avatar: 'cat' }); if (!r.ok) throw 0;
+    s.room.disconnect(h); s.c.run(5000); const r = s.room.join('uid' + s.people.indexOf(h), { name: h.name, avatar: 'crab' }); if (!r.ok) throw 0;
     expect([r.member.hearts, r.member.progress, r.member.id]).toEqual(before); expect(r.member.connected).toBe(true); expect(r.member.alive).toBe(true);
   });
   it('an absent holder does not hold everyone up, and is out after 45 s', () => {
@@ -257,7 +257,7 @@ describe('connections', () => {
     const s = setup(3); s.start(); s.good(); const h = s.holder(); s.blow();
     const saved = JSON.parse(JSON.stringify(s.room.snapshot())); const c = new Clock(); let n = 100;
     const r = Room.restore(saved, { now: c.now, setTimeout: c.set, clearTimeout: c.clear, rng: () => 0.5, pick: () => question(++n), sync: () => {}, onClose: () => {} });
-    for (let i = 0; i < 3; i++) expect(r.join('uid' + i, { name: 'لاعب' + i, avatar: 'cat' }).ok).toBe(true);
+    for (let i = 0; i < 3; i++) expect(r.join('uid' + i, { name: 'لاعب' + i, avatar: 'crab' }).ok).toBe(true);
     expect(r.byId(h.id)!.hearts).toBe(2); c.run(TIMING.intro + 5000); expect(r.phase).toBe('play');
   });
 });

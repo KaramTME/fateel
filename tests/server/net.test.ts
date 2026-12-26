@@ -17,7 +17,7 @@ const connect = (n: string) => new Promise<S>((ok) => {
 });
 const until = async (f: () => unknown, ms = 8000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('timeout: ' + f); await new Promise((r) => setTimeout(r, 15)); } };
 const call = <T,>(f: (ack: (r: T) => void) => void) => new Promise<T>((r) => f(r));
-const me = (name: string) => ({ name, avatar: 'cat' as const });
+const me = (name: string) => ({ name, avatar: 'crab' as const });
 const TOKEN = 'a-long-admin-token';
 
 beforeAll(async () => {

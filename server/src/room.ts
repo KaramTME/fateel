@@ -8,6 +8,7 @@ import {
   DEFAULT_SETTINGS, FUSE, LIMITS,
   type AnswerReply, type Award, type ErrorCode, type Fx, type Mood, type Phase, type PlayerView, type Profile,
   type QuestionView, type Results, type RoomState, type Settings, type UsedAnswer,
+  AVATARS,
 } from '../../shared/protocol';
 
 export const TIMING = {
@@ -135,7 +136,7 @@ export class Room {
     const seat = this.phase === 'lobby' && !spectate && this.seated.length < this.settings.maxPlayers;
     if (!seat && this.members.filter((m) => m.spectator && !m.left).length >= LIMITS.maxSpectators) return { ok: false, error: 'full' };
     const member: Member = {
-      id: 'p' + this.nextId++, uid, name: '', avatar: p.avatar, connected: true, spectator: !seat, wantsWatch: spectate,
+      id: 'p' + this.nextId++, uid, name: '', avatar: this.freeAvatar(p.avatar), connected: true, spectator: !seat, wantsWatch: spectate,
       hearts: this.settings.hearts, progress: 0, alive: false, ready: false, left: false, offline: null, lastSubmit: 0, stats: freshStats(),
     };
     member.name = this.uniqueName(p.name, member);
@@ -227,6 +228,11 @@ export class Room {
       this.hostTimer = null;
       if (!this.byId(this.hostId)?.connected) { this.migrateHost(); this.flush(); }
     }, this.inMatch ? TIMING.hostGraceMatch : TIMING.hostGraceLobby);
+  }
+  /** Twelve creatures, ten seats: a newcomer whose creature is taken gets one nobody has. They can still pick a double on purpose. */
+  private freeAvatar(want: Profile['avatar']): Profile['avatar'] {
+    const taken = new Set(this.members.filter((m) => !m.left).map((m) => m.avatar));
+    return taken.has(want) ? AVATARS.find((a) => !taken.has(a)) ?? want : want;
   }
   private uniqueName(name: string, self: Member) {
     const taken = new Set(this.members.filter((m) => m !== self && !m.left).map((m) => m.name));
