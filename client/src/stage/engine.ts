@@ -1,7 +1,7 @@
 import type { Fx } from '../../../shared/protocol';
 import type { CreatureMood, SeatLayout, StagePlayer, StageState } from './contract';
 import { baseOf, computeLayout, topOf, type Layout, type Seat } from './layout';
-import { FLOATS, Gpu, type Anim, type Art, type Frame } from './gpu';
+import { FLOATS, type Anim, type Art, type Frame, type Painter } from './gpu';
 
 type RGB = [number, number, number];
 interface Cmd { key: number; a: Anim; f: Frame; x: number; y: number; w: number; h: number; base: number; mode: number; flip: boolean; tint: RGB; op: number; desat: number; emis: number; flash: number; amb: number; sway: number; ph: number; sp: number; bio: number }
@@ -22,7 +22,7 @@ export class Engine {
   private glow = { x: 0, y: 0, z: 0, a: 0, c: [1, 0.7, 0.3] as RGB }; private spot = 0; private pan = 0; private dissolve = 0; private whale = { t: -14, dir: 1 }; private ray = { t: -30, dir: -1, y: 0 }; private emit = 0; private w = 1; private h = 1; private dpr = 1; private vents: { x: number; y: number; h: number }[] = [];
   onLayout: ((s: SeatLayout[], w: { x: number; y: number }) => void) | null = null;
   private rnd = Math.random; private boomAt = 0; private pend: { t: number; f: () => void }[] = []; private emberBlink = 0;
-  constructor(readonly gpu: Gpu, readonly art: Art) {}
+  constructor(readonly gpu: Painter, readonly art: Art) {}
   seed(n: number) { this.rnd = seeded(n); }
 
   resize(w: number, h: number, dpr: number, force = false) { if (!force && w === this.w && h === this.h && dpr === this.dpr) return; this.w = Math.max(80, w); this.h = Math.max(80, h); this.dpr = dpr; if (this.state) this.relayout(true); }
@@ -37,7 +37,7 @@ export class Engine {
     const s = this.state!, o = this.L, L = computeLayout(s, this.w, this.h, this.dpr); this.L = L;
     const size = !o || o.W !== L.W || o.H !== L.H || o.k !== L.k; cut = size || (cut && !!o);
     const area = L.W * L.H * L.k * L.k, cap = this.quality === 2 ? 4.2e6 : this.quality === 1 ? 1.6e6 : 1; let k = L.k; if (k >= 6 && k % 2 === 0) k /= 2; while (k > 1 && area * (k / L.k) ** 2 > cap) k--;
-    if (cut) { this.gpu.size(L.W, L.H, k, !!o); this.dissolve = o && !s.reducedMotion ? 1 : 0; const c = this.gpu.r.canvas as HTMLCanvasElement; c.style.cssText = `display:block;position:absolute;left:0;top:0;width:${L.W * L.P}px;height:${L.H * L.P}px;image-rendering:pixelated`; }
+    if (cut) { this.gpu.size(L.W, L.H, k, !!o); this.dissolve = o && !s.reducedMotion ? 1 : 0; const c = this.gpu.canvas; c.style.cssText = `display:block;position:absolute;left:0;top:0;width:${L.W * L.P}px;height:${L.H * L.P}px;image-rendering:pixelated`; }
     const keep = new Set<string>(); 
     L.seats.forEach((seat, i) => {
       const p = s.players[i]; keep.add(p.id); let a = this.actors.get(p.id);
@@ -91,7 +91,7 @@ export class Engine {
       if (H > 230) {
         const f = { amb: 0.5, key: 1e4, bio: 0.5 }, kx = wide ? 26 : 4;
         tryPut(side < 0 ? 'kelp/0' : 'kelp/1', at(kx + 10), H + 16, { ...f, sway: 7, flip: side > 0 }, 0.9) || tryPut('kelp/2', at(kx), H + 14, { ...f, sway: 5, flip: side > 0 }); if (wide) tryPut('kelp/0', at(kx + 48), H + 40, { ...f, sway: 7, flip: side < 0 }, 0.9);
-        tryPut(side < 0 ? 'column/2' : 'rock/0', at(wide ? 8 : -22), H + (wide ? 14 : 24), { ...f, key: 1e4 + 1, flip: side > 0 }); if (wide) tryPut(side < 0 ? 'rock/6' : 'coral/1', at(66), H + 14, { ...f, key: 1e4 + 2, flip: side > 0 });
+        tryPut(side < 0 ? 'column/2' : 'rock/0', at(wide ? 8 : -22), H + (wide ? 14 : 24), { ...f, key: 1e4 + 1, flip: side > 0 }); if (wide) tryPut('rock/2', at(72), H + 6, { ...f, key: 1e4 + 3, flip: side < 0 }); if (wide) tryPut(side < 0 ? 'rock/6' : 'coral/1', at(66), H + 14, { ...f, key: 1e4 + 2, flip: side > 0 });
       }
     }
     this.props = out; if (soft) for (const p of out) { const q = old.find((v) => v.name === p.name && v.x === p.x && v.y === p.y); p.op = q ? q.op : 0; }
@@ -108,7 +108,7 @@ export class Engine {
     const cands: [number, number][] = [[0, -62], [48, -50], [-48, -50], [66, -26], [-66, -26], [72, 2], [-72, 2], [64, 34], [-64, 34], [ux * 72, uy * 66 - 12], [ux * 84, uy * 74 - 16], [ux * 70, uy * 60 - 30], [ux * 96, uy * 84 - 8]];
     for (const [dx, dy] of cands) {
       const x = s.x + dx, y = head + dy, dc = Math.hypot(x - L.cx, (y - L.cy) * 1.2), d0 = Math.hypot(s.x - L.cx, (head - L.cy) * 1.2); let c = (dc - d0) * 1.5 + (dc > d0 ? 40 : 0);
-      const r = 32; c += Math.max(0, r - x) * 9 + Math.max(0, x + r - L.W) * 9 + Math.max(0, this.state!.safe.top / L.P + r - 6 - y) * 7 + Math.max(0, y + r - (L.H - this.state!.safe.bottom / L.P)) * 7;
+      const r = 32; c += Math.max(0, r - x) * 22 + Math.max(0, x + r - L.W) * 22 + Math.max(0, this.state!.safe.top / L.P + r - 6 - y) * 7 + Math.max(0, y + r - (L.H - this.state!.safe.bottom / L.P)) * 7;
       for (const q of L.seats) { const t = topOf(q), ox = Math.min(x + r, q.x + 27) - Math.max(x - r, q.x - 27), oy = Math.min(y + r, t) - Math.max(y - r, t - 58), lx = Math.min(x + r, q.x + 40) - Math.max(x - r, q.x - 40), ly = Math.min(y + r, baseOf(q) + L.label) - Math.max(y - r, baseOf(q)); if (ox > 0 && oy > 0) c += ox * oy * (q === s ? 0.3 : 0.26); if (lx > 0 && ly > 0) c += lx * ly * 0.16; }
       if (c < best) { best = c; bx = x; by = y; }
     }
@@ -150,7 +150,7 @@ export class Engine {
         const a = this.at(f.player), w = this.wick; this.boomAt = 1; const x = w.x, y = w.y, z = w.z; w.seen = false; if (a) a.a.scorch = 1;
         this.flash = calm ? 0.25 : 1; this.stop = calm ? 0 : 0.045; this.dim = 1; this.glow = { x, y, z, a: 2.1, c: [1, 0.40, 0.09] }; this.wick.anim = 'wick/burst'; this.wick.t0 = this.time;
         if (!calm) { this.shock = { x, y: y - z, r: 6, a: 1 }; this.shake = 1; this.chroma = 1; }
-        this.burst('bit/ember', x, y, z, calm ? 12 : 54, 190, { g: 60, max: 1.3 }); this.burst('bit/ember', x, y, z, 20, 90, { g: -14, max: 2.2 }); this.burst('bit/bubble', x, y, z, 34, 90, { g: -46, max: 1.7, wob: 1 }); this.after(0.16, () => this.burst('bit/smoke', x, y, z, 22, 90, { g: -20, max: 1.6 })); this.silt(x, y, 20);
+        this.burst('bit/ember', x, y, z, calm ? 12 : 54, 190, { g: 60, max: 1.3 }); this.burst('bit/ember', x, y, z, 20, 90, { g: -14, max: 2.2 }); this.burst('bit/bubble', x, y, z, 34, 90, { g: -46, max: 1.7, wob: 1 }); this.after(0.16, () => this.burst('bit/smoke', x, y, z, 22, 90, { g: -20, max: 1.6 })); this.after(0.14, () => { for (let i = 0; i < 34; i++) { const q = (i / 34) * 6.283, v = this.R(70, 120); this.bit('bit/silt', x + Math.cos(q) * 34, y + Math.sin(q) * 15, 1, { vx: Math.cos(q) * v, vy: Math.sin(q) * v * 0.45, vz: this.R(6, 26), g: 9, drag: 1.9, max: this.R(0.8, 1.6), f: i % 4 }); } });
         for (let i = 0; i < 26; i++) this.after(0.1 + i * 0.05, () => this.bit(i % 3 ? 'bit/bubble' : 'bit/smoke', x + this.R(-14, 14), y + this.R(-4, 4), z * 0.5, { vz: this.R(40, 90), wob: 1, max: this.R(1, 2), drag: 0.3 }));
         for (const o of this.actors.values()) if (o !== a?.a) o.flinch = 1;
       } else if (f.t === 'heart') { const a = this.at(f.player); if (a) { this.glow = { x: a.x, y: a.y, z: 70, a: 1.1, c: [1, 0.72, 0.4] }; a.a.cheer = 1; for (let i = 0; i < 16; i++) this.after(i * 0.05, () => this.bit(i % 3 ? 'bit/gold' : 'bit/heart', a.x + this.R(-24, 24), a.y + 2, a.y - a.top + this.R(0, 20), { vz: this.R(24, 52), wob: 1, max: this.R(0.7, 1.4) })); } }
@@ -169,7 +169,7 @@ export class Engine {
     this.time += dt; const t = this.time, calm = s.reducedMotion, R = (a: number, b: number) => this.R(a, b);
     for (let i = this.pend.length - 1; i >= 0; i--) if (this.pend[i].t <= t) { const p = this.pend[i]; this.pend.splice(i, 1); p.f(); }
     const dec = (v: number, r: number) => Math.max(0, v - dt * r);
-    this.flash = dec(this.flash, 7); this.dim = dec(this.dim, 0.42); this.shake = dec(this.shake, 2.2); this.chroma = dec(this.chroma, 3); this.glow.a = dec(this.glow.a, this.glow.a > 1.2 ? 1.6 : 1); this.dissolve = dec(this.dissolve, 4.2);
+    this.flash = dec(this.flash, 7); this.dim = dec(this.dim, 0.42); this.shake = dec(this.shake, 2.2); this.chroma = dec(this.chroma, 3); this.glow.a = dec(this.glow.a, this.glow.a > 1.3 ? 1.5 : this.boomAt ? 0.6 : 1); this.dissolve = dec(this.dissolve, 4.2);
     if (this.shock.a > 0) { this.shock.r += dt * 330; this.shock.a = dec(this.shock.a, 1.25); }
     if (this.wave.a > 0) { this.wave.r += dt * this.wave.v; if (this.wave.r > L.W + L.H) this.wave.a = 0; else this.wave.a = Math.max(0, this.wave.a - dt * 0.28); }
     this.spot += ((s.mode === 'results' && s.winner ? 1 : 0) - this.spot) * Math.min(1, dt * 2.5); this.heatS += (this.heat - this.heatS) * Math.min(1, dt * 4);
@@ -265,7 +265,7 @@ export class Engine {
   draw() {
     const s = this.state, L = this.L, g = this.gpu; if (!s || !L) return; const t = this.time, w = this.wick, u = g.world.uniforms as Record<string, Float32Array>, calm = s.reducedMotion; this.nc = 0; let sh = 0;
     this.far();
-    this.cmd('decal/vent', L.cx, L.cy + 4, L.cy, { mode: 1, key: -3e4, emis: 0.5 + 0.2 * Math.sin(t * 1.1) + (w.rise < 1 ? 0.6 : 0), op: s.mode === 'results' ? 0 : 1 });
+    this.cmd('decal/vent', L.cx, L.cy - 8, L.cy, { mode: 1, key: -3e4, emis: 0.5 + 0.2 * Math.sin(t * 1.1) + (w.rise < 1 ? 0.6 : 0), op: s.mode === 'results' ? 0 : 1 });
     for (const p of this.props) { const a = this.art.anims.get(p.name); if (!a) continue; const f = a.frames[0]; if (p.x + f[2] < -8 || p.x - f[2] > L.W + 8) continue; if (p.key === undefined && p.name[0] !== 'k') sh = this.shadow(sh, p.x + 4, p.y + 3, f[2] * 1.05, Math.min(64, f[2] * 0.5), 0.5 * p.op, 0.4); this.cmd(p.name, p.x, p.y, p.y, { flip: p.flip, sway: calm ? 0 : p.sway, ph: p.ph, sp: 0.9, amb: p.amb, bio: p.bio, op: p.op, key: p.key ?? p.y }, a.frames.length > 1 && !calm ? t + p.ph : 0); }
     for (const a of this.leaving) sh = this.drawActor(a, sh, a.gone); for (const a of this.actors.values()) sh = this.drawActor(a, sh, 0);
     sh = this.drawWick(sh);
@@ -276,12 +276,13 @@ export class Engine {
     // light
     const hs = this.heatS, fl = calm ? 1 : 0.9 + 0.1 * Math.sin(t * (7 + hs * 6)) * Math.sin(t * 13.7) + (hs > 2.5 ? 0.14 * Math.sin(t * 24) : 0), dim = 1 - 0.55 * ease(Math.min(1, this.dim * 1.2)), on = w.seen ? 1 : 0, bright = on * fl * mix(0.35, 1, w.rise);
     u.uRes.set([L.W, L.H, L.hor + shy, t]); u.uAmb.set([dim * (1 - hs * 0.06) * (1 - this.spot * 0.3), (this.quality ? 0.62 : 0.4) * dim, this.flash * this.flash, 0]);
-    u.uLP.set([w.x, w.y - w.z, w.y + w.z, 118 + hs * 34, this.glow.x, this.glow.y - this.glow.z, this.glow.y + this.glow.z, 190 + this.glow.a * 40]); u.uLC.set([1, 0.47 - hs * 0.05, 0.15 - hs * 0.02, bright * (0.62 + hs * 0.27), ...this.glow.c, this.glow.a]);
+    const lz = Math.min(w.z, 44), ly = w.y - (w.z - lz); // same place on screen, read as nearer the floor, so the pool of light sits right under it
+    u.uLP.set([w.x, ly - lz, ly + lz, 122 + hs * 32, this.glow.x, this.glow.y - this.glow.z, this.glow.y + this.glow.z, 190 + this.glow.a * 40]); u.uLC.set([1, 0.47 - hs * 0.05, 0.15 - hs * 0.02, bright * (0.62 + hs * 0.27), ...this.glow.c, this.glow.a]);
     const vs = [...this.vents].slice(0, 2); for (let i = 0; i < 2; i++) { const v = vs[i], q = 8 + i * 4; if (v) { u.uLP.set([v.x, v.y - v.h * 0.6, v.y + v.h * 0.6, 95], q); u.uLC.set([1, 0.42, 0.18, 0.42 * (0.85 + 0.15 * Math.sin(t * 3.1 + i * 2) * Math.sin(t * 7.3))], q); } else u.uLC.fill(0, q, q + 4); }
     u.uRing.set([L.cx, L.cy, Math.max(40, L.rx), Math.max(40, L.ry)]); u.uWave.set([this.wave.x, this.wave.y, this.wave.r, this.wave.a]); u.uWaveC.set([...this.wave.c, 0]); if (win) u.uSpot.set([win.x, win.y, 74, this.spot]); else u.uSpot.fill(0);
-    const pl = g.floor.uniforms.uPl as Float32Array, p2 = g.floor.uniforms.uPl2 as Float32Array; pl.fill(0); p2.fill(0); let i = 0; for (const a of this.actors.values()) { if (i > 11) break; pl.set([a.x, a.y + shy, L.box.hw * (a.seat.big ? 0.9 : 0.88), 0], i * 4); p2.set([a.seat.tall ? 74 : a.seat.big ? 26 : 18, 0, 0, 0], i * 4); i++; }
+    const pl = (g.floor.uniforms as Record<string, Float32Array>).uPl, p2 = (g.floor.uniforms as Record<string, Float32Array>).uPl2; pl.fill(0); p2.fill(0); let i = 0; for (const a of this.actors.values()) { if (i > 11) break; pl.set([a.x, a.y + shy, L.box.hw * (a.seat.big ? 0.9 : 0.88), 0], i * 4); p2.set([a.seat.tall ? 74 : a.seat.big ? 26 : 18, 0, 0, 0], i * 4); i++; }
     const f = g.fin.uniforms as Record<string, Float32Array>, q = this.quality, [ow, oh] = g.oldSize; f.uRes.set([L.W, L.H, L.hor, t]); f.uOut.set([g.k, q ? (g.k > 2 ? 0.075 : 0.05) : 0, q === 2 ? 0.95 : 0, calm ? 0 : this.chroma * this.chroma * 2.4]);
-    f.uShock.set([this.shock.x, this.shock.y, this.shock.r, this.shock.a]); f.uPost.set([1 * dim, this.dissolve, 0.05, 0.62]); f.uOldS.set([ow / L.W, oh / L.H, ow, oh]); f.uSpot.set([win?.x ?? 0, win ? win.y + shy : 0, 52, win ? this.spot : 0]);
-    g.render(this.nc, sh, 0, q === 2);
+    f.uCalm.set([L.cx, L.cy, Math.max(40, L.rx + 20), Math.max(40, L.ry + 20)]); f.uShock.set([this.shock.x, this.shock.y, this.shock.r, this.shock.a]); f.uPost.set([1 * dim, this.dissolve, 0.05, 0.62]); f.uOldS.set([ow / L.W, oh / L.H, ow, oh]); f.uSpot.set([win?.x ?? 0, win ? win.y + shy : 0, 52, win ? this.spot : 0]);
+    g.render(this.nc, sh, q === 2);
   }
 }

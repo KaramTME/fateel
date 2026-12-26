@@ -24,7 +24,7 @@ function clash(p: [number, number][], b: Box, label: number, ups?: number[]) {
   let sum = 0;
   for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
     const ox = b.hw * 1.94 - Math.abs(p[i][0] - p[j][0]); if (ox <= 0) continue;
-    const [a, c] = p[i][1] < p[j][1] ? [i, j] : [j, i], gap = p[c][1] - (ups?.[c] ?? b.up) - (p[a][1] + b.down + label), oy = -gap;
+    const [a, c] = p[i][1] < p[j][1] ? [i, j] : [j, i], gap = p[c][1] - (ups?.[c] ?? b.up) + 5 - (p[a][1] + b.down + label), oy = -gap;
     if (oy > 0) sum += ox * oy;
   }
   return sum;
@@ -32,7 +32,7 @@ function clash(p: [number, number][], b: Box, label: number, ups?: number[]) {
 
 export function computeLayout(state: Pick<StageState, 'mode' | 'players' | 'safe' | 'winner'>, w: number, h: number, dpr: number): Layout {
   const n = Math.max(1, state.players.length), s = state.safe, results = state.mode === 'results' && !!state.winner;
-  const top = Math.sqrt(Math.min(w, h)) / 10 + 0.06, floor = Math.max(w / 960, h / 640, 0.62), ks: number[] = [];
+  const top = Math.sqrt(Math.min(w, h)) / 10 + 0.06, floor = Math.max(w / 960, h / 900, 0.86), ks: number[] = [];
   for (let k = Math.max(1, Math.floor(top * dpr + 0.01)); k >= 1 && k / dpr >= floor * 0.99; k--) ks.push(k);
   if (!ks.length) ks.push(Math.max(1, Math.ceil(floor * dpr)));
   let best: { cost: number; k: number; b: Box; big: boolean; p: [number, number][]; sink: number; rx: number; ry: number; cx: number; cy: number } | null = null;
@@ -61,12 +61,13 @@ export function computeLayout(state: Pick<StageState, 'mode' | 'players' | 'safe
     for (const e of [2, 2.5, 3.2, 5, 9]) for (const [rx, ry] of [[wantX, wantY], [RX, wantY], [RX, RY]]) {
       const yOff = (RY - ry) * 0.25, q = n === 1 ? [[0, 0] as [number, number]] : spread(n, rx, ry, e), p = state.players.length ? state.players.map((_, i) => { const v = q[(i - me + n) % n]; return [cx + v[0], cy + yOff + v[1]] as [number, number]; }) : [];
       const cost = short + clash(p, bx, label) + (sink ? 1 : 0);
-      if (!best || cost < best.cost - 0.5) best = { cost, k, b, big, p, sink, rx, ry, cx, cy: cy + yOff };
+      const felt = cost + (cost < 2 ? 0 : (ks[0] - k) / dpr * 420); // a slight overlap beats tiny creatures
+      if (!best || felt < best.cost - 0.5) best = { cost: felt, k, b, big, p, sink, rx, ry, cx, cy: cy + yOff };
       if (cost < 2) break search;
     }
   }
   const v = best!, P = v.k / dpr, W = Math.ceil(w / P), H = Math.ceil(h / P), first = Math.min(...v.p.map((q) => q[1]), v.cy);
-  const hor = Math.round(Math.max(H - 520, Math.min(H * 0.23, first - 34)));
+  const hor = Math.round(Math.max(12, Math.min(H * 0.23, first - 34)));
   return { k: v.k, P, W, H, hor, cx: Math.round(v.cx), cy: Math.round(v.cy), rx: v.rx, ry: v.ry, box: v.b, label: LABEL / P,
     seats: state.players.map((p, i) => ({ id: p.id, x: Math.round(v.p[i][0]), y: Math.round(v.p[i][1]), big: v.big || (results && p.id === state.winner), tall: results && p.id === state.winner, sink: v.sink })) };
 }

@@ -38,13 +38,13 @@ void main(){
     float cx=(px.x-uRes.x*.46)/uRes.x; c+=vec3(.05,.15,.2)*exp(-cx*cx*9.)*(1.-t*.55);
     c*=.86+.3*texture(uCaus,vec2(px.x*.0016+uRes.w*.002,px.y*.0009),4.).r; c*=.75+.35*uAmb.x; c*=mix(.5,1.,smoothstep(.0,.85,t)); c=mix(c,fogCol(0.),smoothstep(.55,1.,t));
   } else {
-    ivec2 tx=ivec2(int(px.x-floor(uRes.x*.5))+480,int(v)); vec3 alb=texelFetch(uFloor,clamp(tx,ivec2(0),ivec2(959,527)),0).rgb; vec4 nn=texelFetch(uFloorN,clamp(tx,ivec2(0),ivec2(959,527)),0);
+    int fv=int(v); if(fv>527) fv=1055-fv; ivec2 tx=ivec2(int(px.x-floor(uRes.x*.5))+480,fv); vec3 alb=texelFetch(uFloor,clamp(tx,ivec2(0),ivec2(959,527)),0).rgb; vec4 nn=texelFetch(uFloorN,clamp(tx,ivec2(0),ivec2(959,527)),0);
     vec3 n; n.xy=nn.xy*2.-1.; n.z=sqrt(max(.05,1.-dot(n.xy,n.xy)));
     float s=floorS(v); vec2 g=vec2((px.x-uRes.x*.5)/s,floorY(v)); float up=clamp((n.y+n.z)*.707,0.,1.);
-    float ca=caustic(g)*up, da=smoothstep(.22,.42,dapple(g));
-    float mid=1.-.30*(1.-smoothstep(.55,1.25,length((px-uSpot.xy*0.-uRing.xy)/max(uRing.zw,vec2(1.)))));
+    float ca=caustic(g)*up, da=smoothstep(.16,.50,dapple(g));
+    float mid=1.-.42*(1.-smoothstep(.55,1.25,length((px-uSpot.xy*0.-uRing.xy)/max(uRing.zw,vec2(1.)))));
     float amb=(.34+.38*da)*uAmb.x*mid; vec3 base=alb*vec3(.80,.86,1.14); 
-    c=base*(amb+uAmb.y*mid*ca*(.4+.95*da)); c+=lift(base)*vec3(.10,.30,.36)*uAmb.y*mid*ca*ca*(.12+.42*da);
+    c=base*(amb+uAmb.y*mid*ca*(.4+.95*da)); c+=lift(base)*vec3(.10,.30,.36)*uAmb.y*mid*mid*ca*ca*(.12+.42*da);
     // contact shade and the Wick's moving shadows behind the columns
     float sh=1.; vec3 L0=uLP[0].xyz; vec2 lg=vec2(L0.x,(L0.y+L0.z)*.5); float lh=(L0.z-L0.y)*.5; vec2 q0=vec2(px.x,px.y);
     float occ=1.;
@@ -52,7 +52,7 @@ void main(){
       vec2 a=(q0-q.xy)*vec2(1.,1.414), b=(lg-q.xy)*vec2(1.,1.414); float k=clamp(uPl2[i].x/max(lh,1.),0.,1.); b=mix(a,b,k); vec2 ab=b-a; float h=clamp(-dot(a,ab)/max(dot(ab,ab),.01),0.,1.); sh*=smoothstep(q.z*.72,q.z*1.08,length(a+ab*h)); }
     c*=occ; vec3 P=vec3(px,px.y); vec3 N=vec3(n.x,-n.y,n.z); 
     vec3 l0=vec3(0); { vec3 L=uLP[0].xyz-P; float d=length(L); float a=max(0.,1.-d/uLP[0].w); a=a*a*(1.+1.6*a); l0=uLC[0].rgb*uLC[0].a*a*max(0.,(dot(N,L/max(d,.01))+.12)/1.12); }
-    vec3 ls=lights(P,N,.12); ls+=l0*(sh-1.); c*=mix(vec3(1.),vec3(.85,.42,.26),clamp((ls.r-ls.b)*1.7,0.,1.)); c+=bounce(base,.22)*ls*mix(.4,1.,occ); 
+    vec3 ls=lights(P,N,.12); ls+=l0*(sh-1.); c*=mix(vec3(1.),vec3(.85,.42,.26),clamp((ls.r-ls.b)*1.7,0.,1.)); float wm=clamp((ls.r-ls.b)*2.,0.,1.); c+=bounce(base,.16)*ls*mix(vec3(1.),vec3(1.12,.66,.34),wm)*mix(.4,1.,occ); 
     if(nn.b>.5){ float pu=.55+.45*sin(uRes.w*1.3+g.x*.05+g.y*.07); c=alb*(.35+.65*pu); glow=.5*pu; }
     float w=wave(px); c+=lift(base)*uWaveC.rgb*w*(.25+ca*1.1); glow=max(glow,w*ca*.7);
     float sp=uSpot.w*(1.-smoothstep(uSpot.z*.75,uSpot.z,length((px-uSpot.xy)*vec2(1.,1.5)))); c+=base*sp*.75;
@@ -110,7 +110,8 @@ void main(){
   c+=texture(uBloom,px/uRes.xy).rgb*uOut.z;
   // shafts lean with the light and break up slowly
   float t=uRes.w; float lean=px.x+px.y*.46; float b1=texture(uCaus,vec2(lean*.00135+t*.0011,.31+t*.0007),2.).r, b2=texture(uCaus,vec2(lean*.0036-t*.0016,.73),1.).r; float sh=smoothstep(.2,.5,b1)*(.45+.75*b2);
-  float fall=exp(-px.y/(uRes.y*.40))*mix(.42,1.,smoothstep(.04,.24,px.y/uRes.y)); c+=vec3(.10,.27,.36)*sh*fall*uPost.x;
+  float fall=exp(-px.y/(uRes.y*.40))*mix(.42,1.,smoothstep(.04,.24,px.y/uRes.y)); float inr=1.-smoothstep(.6,1.35,length((px-uCalm.xy)/uCalm.zw)); c+=vec3(.10,.27,.36)*sh*fall*uPost.x*(1.-.65*inr);
+  if(uShock.w>.001){ float k=length((px-uShock.xy)*vec2(1.,1.3))-uShock.z; c+=vec3(.75,.42,.18)*(step(abs(k),1.6)+.5*step(abs(k+5.),1.1)*step(.4,by)+.35*exp(-k*k/60.))*uShock.w*uShock.w*.8; }
   float sx=px.x-uSpot.x-(uSpot.y-px.y)*.1, cone=uSpot.z*(.35+.65*clamp(px.y/max(uSpot.y,1.),0.,1.)); float inn=uSpot.w*(1.-smoothstep(cone*.72,cone,abs(sx)))*step(px.y,uSpot.y+uSpot.z*.5); float air=1.-smoothstep(uSpot.y-120.,uSpot.y-46.,px.y); c+=c*inn*.22+vec3(.10,.19,.22)*inn*(.18+.82*air);
   vec2 u=px/uRes.xy-.5; float vg=1.-uPost.w*smoothstep(.28,.86,length(u*vec2(1.08,1.))); c*=vg;
   c=clamp(c,0.,1.); c=1.-exp(-c*1.5); c/=1.-exp(-1.5); c+=(by-.5)*uPost.z*(.35+.65*smoothstep(.0,.25,max(c.r,max(c.g,c.b)))); c=clamp(c,0.,.999);

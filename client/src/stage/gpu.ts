@@ -55,8 +55,14 @@ function lut(seen: TextureSource) {
 const v4 = () => ({ value: new Float32Array(4), type: 'vec4<f32>' as const });
 const arr = (n: number) => ({ value: new Float32Array(n * 4), type: 'vec4<f32>' as const, size: n });
 
+/** What the engine needs from whoever puts sprites on screen */
+export interface Painter {
+  readonly canvas: HTMLCanvasElement; readonly cap: number; k: number; data: Float32Array; shadowData: Float32Array; readonly oldSize: readonly [number, number];
+  world: { uniforms: object }; floor: { uniforms: object }; fin: { uniforms: object };
+  size(W: number, H: number, k: number, keep?: boolean): void; render(n: number, shadows: number, bloom: boolean): void; destroy(): void;
+}
 /** Four passes: world into a small target at 1 texel per art pixel, bloom, then palette + screen texture. */
-export class Gpu {
+export class Gpu implements Painter {
   r = new WebGLRenderer(); uw = 0; W = 1; H = 1; k = 1; data: Float32Array<ArrayBuffer>; shadowData: Float32Array<ArrayBuffer>;
   private inst!: Buffer; private sinst!: Buffer; private quad!: Geometry; private sprites!: Geometry; private shades!: Geometry;
   world = new UniformGroup({ uRes: v4(), uAmb: v4(), uLP: arr(4), uLC: arr(4), uWave: v4(), uWaveC: v4(), uSpot: v4(), uRing: v4(), uFlip: { value: new Float32Array([1, 0, 0, 0]), type: 'vec4<f32>' } });
@@ -96,14 +102,15 @@ export class Gpu {
     this.W = W; this.H = H; this.k = k; if (this.r.canvas && (this.r.canvas.width !== W * k || this.r.canvas.height !== H * k)) this.r.resize(W * k, H * k, 1);
     if (this.final) { this.final.resources.uScene = this.scene.source; this.final.resources.uOld = this.old.source; this.final.resources.uBloom = this.b1.source; }
   }
+  get canvas() { return this.r.canvas as HTMLCanvasElement; }
   get oldSize() { return [this.old.width, this.old.height] as const; }
   private pass(target: unknown, g: Geometry, s: Shader, state: State, clear: boolean, count?: number) {
     this.r.renderTarget.bind({ target, clear: clear ? 1 : 0, clearColor: [0, 0, 0, 1] } as never);
     this.r.encoder.draw({ geometry: g, shader: s, state, topology: 'triangle-list', instanceCount: count } as never);
   }
-  render(n: number, shadows: number, flat: number, bloom: boolean) {
+  render(n: number, shadows: number, bloom: boolean) {
     this.inst.setDataWithSize(this.data, n * FLOATS, true); this.sinst.setDataWithSize(this.shadowData, shadows * FLOATS, true);
-    this.pass(this.scene, this.quad, this.back, this.opaque, false); void flat;
+    this.pass(this.scene, this.quad, this.back, this.opaque, false);
     if (shadows) this.pass(this.scene, this.shades, this.sha, this.blend, false, shadows);
     if (n) this.pass(this.scene, this.sprites, this.spr, this.opaque, false, n);
     if (bloom) {

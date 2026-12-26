@@ -122,14 +122,13 @@ def far():
     for i in range(3):
         r = random.Random(70 + i); W = 960; H = [118, 92, 58][i]; o = np.zeros((H, W, 4), np.uint8); top = np.full(W, H); c = [hx(q)[0] for q in F[i]]; x = -20.; g = 0; peak = 0
         while x < W:
-            if g <= 0: g = r.randint(3, 8); e = abs(x - 480) / 480; peak = [.42, .30, .16][i] + e ** 1.3 * [.5, .62, .75][i] * r.uniform(.55, 1.1) + r.uniform(-.06, .2); mid = g / 2; full = g; 
-            if r.random() < .12: x += r.uniform(6, 30) * (1 + i * .4); g = 0; continue
-            w = r.choice([3, 4, 5, 6, 8, 11]) * [1, 1.25, 1.5][i]; u = (full - g) / full; g -= .42; env = math.sin(min(1, u * 1.15 + .12) * math.pi) ** .55; h = max(3, min(H - 3, H * peak * env * r.uniform(.74, 1.05))); x0, x1 = int(max(0, x)), int(min(W, x + w)); sl = r.uniform(-.9, .9)
-            for X in range(x0, x1):
-                y = int(H - h + (X - x) * sl); y = max(1, min(H - 1, y))
-                if y < top[X]: top[X] = y
-                col = c[0] if X >= x1 - max(1, int(w * .4)) else c[1]; o[y:, X, :3] = col; o[y:, X, 3] = 255; o[y:y + 1, X, :3] = c[2]
-            x += w * .97
+            e = abs(x - 480) / 480; big = r.random() < .3; peak = [.40, .28, .15][i] + e ** 1.3 * [.5, .6, .72][i]; h = H * min(.95, peak * (r.uniform(.8, 1.2) if big else r.uniform(.3, .75))); b = (r.uniform(9, 17) if big else r.uniform(6, 12)) * [1, 1.3, 1.6][i]; p = r.uniform(.42, .7); cut = r.uniform(.72, .9) if r.random() < .4 else 1.; lean = r.uniform(-.16, .16); ph = r.uniform(0, 9)
+            for y in range(int(h * cut)): # tapered, slightly swollen spire; some are snapped off at a slant
+                t = y / h; half = b * (1 - t) ** p * (1 + .13 * math.sin(y * .16 + ph) + .07 * math.sin(y * .43 + ph * 2)); cx = x + lean * y + 1.2 * math.sin(y * .07 + ph); Y = H - 1 - y
+                for X in range(int(cx - half), int(cx + half) + 1):
+                    if 0 <= X < W and y < h * cut - (X - cx) * (.5 if lean > 0 else -.5) * (cut < 1):
+                        u = (X - cx) / max(half, 1); rib = math.sin(X * .9 + ph) > .75; o[Y, X, :3] = c[2] if u < -.72 and t > .25 and y % 5 else c[0] if u > .25 or rib else c[1]; o[Y, X, 3] = 255; top[X] = min(top[X], Y)
+            x += b * r.uniform(.7, 1.5); g = 0
         for X in range(W): # rubble foot
             y = int(H - 4 - 5 * abs(math.sin(X * .05 + i) * math.sin(X * .023 + 1)) - 2 * (r.random() < .3)); 
             if y < top[X]: o[y:, X, :3] = c[0]; o[y:, X, 3] = 255
@@ -155,19 +154,18 @@ def far():
     for sd in (-1, 1): s.cap('whale', (sd * 4, 2, 0), (sd * 24, -4, 3), 6, 1, k=6); s.cap('whale', (sd * 2, 12, 0), (sd * 4, 17, 0), 1.5, 1)
     put('far/ray', ramped(s.raw(60, 60, 30, 22, pitch=1.1, ground=0), '0a1d48 0e2857 143566 1c4678 285a8c', 1.1), 30, 22)
 def vent_decal():
-    """the fissure in the middle of the ring, flat on the floor"""
-    W, H = 168, 100; o = np.zeros((H, W, 4), np.uint8); e = np.zeros((H, W, 3), np.uint8); n = np.zeros((H, W, 3), np.float32); n[..., 1] = n[..., 2] = .707; r = random.Random(5); lev = np.zeros((H, W), np.float32)
-    def crack(x, y, a, l, w):
-        while l > 0:
-            for q in range(-int(w), int(w) + 1):
-                X, Y = int(x + q * abs(math.sin(a))), int(y + q * abs(math.cos(a)) * .8)
-                if 0 <= X < W and 0 <= Y < H: lev[Y, X] = max(lev[Y, X], (1 - abs(q) / (w + 1)) * min(1, l / 34 + .12))
-            x += math.cos(a); y += math.sin(a) * .7; a += r.uniform(-.3, .3); l -= 1; w = max(.2, w * .985)
-            if r.random() < .035 and l > 12: crack(x, y, a + r.choice([-1, 1]) * r.uniform(.5, 1.), l * .55, w * .6)
-    for a, l, w in ((.12, 58, 2.4), (3.25, 64, 2.4), (.9, 24, 1.2), (3.9, 26, 1.2), (2.5, 22, 1.1), (5.6, 20, 1.1)): crack(W / 2 + math.cos(a) * 3, H / 2 + math.sin(a) * 2, a, l, w)
-    E = hx('060c22 0a1230 1c0f26 5c1320 b8302a f56a2c'); yy, xx = np.mgrid[0:H, 0:W]; core = 1 - np.hypot((xx - W / 2) / 13, (yy - H / 2) / 4.5); rr = np.hypot((xx - W / 2) / 60, (yy - H / 2) / 38); lev = np.maximum(lev * np.clip(1.15 - rr * .9, .12, 1), np.clip(core * 1.7, 0, 1))
-    q = lev > .05; o[q, :3] = E[np.clip((lev[q] * 6).astype(int), 0, 5)]; o[q, 3] = 255; e[lev > .5] = o[lev > .5][:, :3]
-    rim = np.roll(q, 1, 0) & ~q; o[rim] = (27, 87, 156, 255); put('decal/vent', (o, n, e), W // 2, H // 2)
+    """a round vent mouth in the middle of the ring: worn stone lip, embers deep inside, a few short cracks"""
+    r = random.Random(5); s = Sculpt()
+    for j in range(13): a = j / 13 * 6.283 + r.uniform(-.1, .1); s.ball('basalt', (math.cos(a) * 21, math.sin(a) * 20, .5), (r.uniform(4.5, 6.5), r.uniform(4, 5.5), r.uniform(2.6, 4.6)), amp=1, freq=.2, seed=j, k=1.5)
+    W, H = 92, 60; o, n, e = s.draw(W, H, W / 2, H / 2, gain=.85, mossy={'basalt': .05}); yy, xx = np.mgrid[0:H, 0:W]; E = hx('070a1c 180c1e 3a1018 74201e b8382a e8632c'); d = np.hypot((xx - W / 2 + .5) / 17.5, (yy - H / 2 + .5) / 11.5)
+    q = (d < 1.1) & (o[..., 3] == 0) | (d < .8); lv = np.clip((1.06 - d) * 5.2 + bayer(H, W) * .9 + .25 * np.sin(xx * .9) * np.sin(yy * 1.3), 0, 5).astype(int); o[q, :3] = E[lv[q]]; o[q, 3] = 255; n[q] = (0, .707, .707); em = q & (lv > 2); e[em] = o[em][:, :3]
+    for a0 in (.25, 1.2, 2.75, 3.6, 5.3):
+        x, y, a = W / 2 + math.cos(a0) * 24, H / 2 + math.sin(a0) * 17, a0
+        for t in range(r.randint(10, 17)):
+            X, Y = int(x), int(y)
+            if 0 <= X < W and 0 <= Y < H and o[Y, X, 3] == 0: o[Y, X] = (*(E[3] if t < 5 else hx('0a1230')[0]), 255); n[Y, X] = (0, .707, .707)
+            x += math.cos(a); y += math.sin(a) * .7; a += r.uniform(-.5, .5)
+    put('decal/vent', (o, n, e), W // 2, H // 2)
 def bits():
     """particles: 1..7 px hand-set shapes"""
     def g(name, rows, cols, em=0):
