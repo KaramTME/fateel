@@ -69,8 +69,8 @@ export function Lobby({ room }: { room: RoomState }) {
     <Choice label="الصعوبة" options={LEVELS} isOn={(v) => s.levels.includes(v)} onPick={(v) => { const n = s.levels.includes(v) ? s.levels.filter((x) => x !== v) : [...s.levels, v].sort(); if (n.length) patch({ levels: n }); }} />
     <Choice label="سرعة وهّاج" options={FUSES} isOn={(v) => s.fuse === v} onPick={(v) => patch({ fuse: v })} />
     <Choice label="مكافأة الندرة" options={RARITY} isOn={(v) => s.rarity === v} onPick={(v) => patch({ rarity: v })} />
-    <Stepper label="القلوب" value={s.hearts} min={1} max={LIMITS.maxHearts} onChange={(n) => patch({ hearts: n })}><span className="num">{s.hearts}</span><Icon name="heart" play={false} /></Stepper>
-    <Stepper label="عدد اللاعبين" value={s.maxPlayers} min={Math.max(LIMITS.minPlayers, players.length)} max={LIMITS.maxPlayers} onChange={(n) => patch({ maxPlayers: n })}><span className="num">{s.maxPlayers}</span><Icon name="people" /></Stepper>
+    <Stepper label="القلوب لكل لاعب" value={s.hearts} min={1} max={LIMITS.maxHearts} onChange={(n) => patch({ hearts: n })}><span className="num">{s.hearts}</span><Icon name="heart" play={false} /></Stepper>
+    <Stepper label="أقصى عدد للاعبين" value={s.maxPlayers} min={Math.max(LIMITS.minPlayers, players.length)} max={LIMITS.maxPlayers} onChange={(n) => patch({ maxPlayers: n })}><span className="num">{s.maxPlayers}</span><Icon name="people" /></Stepper>
     <Toggle label="غرفة عامة" on={s.isPublic} yes="يدخلها أي لاعب" no="بالرابط أو الرمز فقط" onChange={(v) => patch({ isPublic: v })} />
     <Toggle label="قفل الغرفة" on={s.locked} yes="لا يدخل أحد" no="الدخول متاح" onChange={(v) => patch({ locked: v })} />
     <div className="set col"><span className="set-label">المواضيع</span>

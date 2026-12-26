@@ -35,7 +35,7 @@ export default function Demo() {
       if (q.has('cheer')) emitFx({ t: 'pass', from: 'p1', to: 'p0', text: 'ليختنشتاين', tier: Number(q.get('cheer')) as 5, points: 50 }, s);
       if (q.has('react')) emitReact({ player: 'p1', emoji: '😂' });
       if (q.has('fly')) apply({ ...s, holder: 'p3', turn: 6 }, []);
-    }, 300); }
+    }, Number(q.get('at') ?? 300)); }
     setOk(true);
   }, []);
   return ok ? <App live={false} /> : null;
