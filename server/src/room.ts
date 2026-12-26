@@ -588,11 +588,11 @@ function giveAwards(ranked: Member[], winner: Member | null): Award[] {
   const out: Award[] = [], left = new Set(ranked);
   const give = (m: Member | null | undefined, mood: Mood, title: string, detail: string) => { if (m && left.delete(m)) out.push({ player: m.id, mood, title, detail }); };
   const best = (f: (m: Member) => number, min = 1) => { let b: Member | null = null, bv = 0; for (const m of left) { const v = f(m); if (v >= min && v > bv) { b = m; bv = v; } } return b; };
-  give(winner, 'winner', 'آخر الصامدين', winner ? (winner.stats.explosions ? `نجا رغم ${winner.stats.explosions === 1 ? 'انفجار واحد' : winner.stats.explosions === 2 ? 'انفجارين' : `${winner.stats.explosions} انفجارات`}` : 'لم تنفجر في وجهه ولا مرة') : '');
+  give(winner, 'winner', 'آخر الصامدين', winner ? (winner.stats.explosions ? `نجا رغم ${winner.stats.explosions === 1 ? 'انفجار واحد' : winner.stats.explosions === 2 ? 'انفجارين' : `${winner.stats.explosions} انفجارات`}` : 'لم ينفجر في وجهه ولا مرة') : '');
   let m = best((x) => (x.stats.bestTier >= 4 ? x.stats.bestTier * 100 + x.stats.rare : 0));
   give(m, 'rare', 'صائد النوادر', `قال «${m?.stats.bestText}»`);
   m = best((x) => x.stats.explosions, 2);
-  give(m, 'boom', 'مغناطيس القنابل', `انفجرت بين يديه ${times(m?.stats.explosions ?? 0)}`);
+  give(m, 'boom', 'مغناطيس الانفجارات', `انفجر بين يديه ${times(m?.stats.explosions ?? 0)}`);
   m = best((x) => (x.stats.fastMs !== null && x.stats.fastMs < 4000 ? 1e6 - x.stats.fastMs : 0));
   give(m, 'fast', 'أسرع من الفتيل', `أجاب في ${seconds(m?.stats.fastMs ?? 0)} ثانية`);
   m = best((x) => x.stats.hot);
@@ -609,7 +609,7 @@ function giveAwards(ranked: Member[], winner: Member | null): Award[] {
     ['peace', 'ضيف الشرف', (x) => (x.stats.correct ? `${answers(x.stats.correct)} صحيحة وابتسامة عريضة` : 'جاء من أجل الأجواء')],
     ['steady', 'خطوة بخطوة', (x) => (x.stats.correct ? `${answers(x.stats.correct)} صحيحة بهدوء` : 'يجمع قواه للجولة القادمة')],
     ['brain', 'مفكّر عميق', (x) => (x.stats.correct ? `فكّر طويلًا وأصاب ${times(x.stats.correct)}` : 'ما زال يفكر في السؤال الأول')],
-    ['peace', 'صديق القنبلة', () => 'لا يحمل لها أي ضغينة'],
+    ['peace', 'صديق وهّاج', () => 'لا يحمل له أي ضغينة'],
     ['nerves', 'هادئ وسط العاصفة', () => 'لم يرمش له جفن'],
     ['steady', 'سر الفريق', () => 'وجوده يكفي'],
     ['peace', 'بطل الجولة القادمة', () => 'هكذا يقول هو'],

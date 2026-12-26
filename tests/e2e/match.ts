@@ -253,7 +253,7 @@ const scenarios: Record<string, () => Promise<string>> = {
   },
 };
 
-browser = await chromium.launch({ executablePath });
+browser = await chromium.launch({ executablePath, args: process.env.WEBGL ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-3d-apis'] });
 const only = process.env.ONLY?.split(',');
 const out: [string, boolean, string][] = [];
 for (const [name, run] of Object.entries(scenarios)) {

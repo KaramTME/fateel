@@ -66,7 +66,7 @@ export async function createApp({ env = process.env, pack }: AppOptions = {}): P
       .map(([p, c]) => `<meta property="${p}" content="${esc(c)}">`).join('') + '<meta name="twitter:card" content="summary_large_image">';
     res.set('Cache-Control', 'no-cache').type('html').send(shell().replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`).replace('</head>', () => `${tags}</head>`));
   };
-  const HOME = ['فتيل: لعبة المعلومات والقنبلة', 'سؤال واحد، وقنبلة تنتقل بينكم. أجب قبل أن تنفجر! العب مع أصدقائك مباشرة من المتصفح، بلا تسجيل.'] as const;
+  const HOME = ['فتيل: أجب قبل أن ينفجر', 'سؤال واحد، ومخلوق مشتعل يقفز بينكم. أجب قبل أن ينفجر! العب مع أصدقائك مباشرة من المتصفح، بلا تسجيل.'] as const;
   app.get('/room/:code', (req, res) => {
     const code = String(req.params.code).toUpperCase(), room = CODE_RE.test(code) ? hub.rooms.get(code) : undefined, host = room?.byId(room.hostId);
     if (host) send(req, res, `${host.name} يدعوك إلى تحدي فتيل`, 'افتح الرابط، اكتب اسمك، وابدأ اللعب فورًا. بلا تسجيل ولا تحميل.');
