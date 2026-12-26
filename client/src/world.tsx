@@ -58,7 +58,7 @@ export function World() {
   const fallback = () => { if (!host.current || stage.current) return; const list = latest.current.players; seats.current = ring(list.length, host.current.clientWidth, host.current.clientHeight, latest.current.safe).map((s, i) => ({ ...s, id: list[i].id })); place(); };
 
   useEffect(() => {
-    const H = host.current!; let off = false; const measure = () => setSafe((o) => { const n = measureEdges(H); setFlat(H.clientHeight - n.top - n.bottom < 260); setVast(H.clientHeight < 760 ? 0 : H.clientWidth - n.left - n.right > 1500 ? 10 : H.clientWidth - n.left - n.right > 1050 ? 8 : 0); setTiny(H.clientWidth < 560 || H.clientHeight - n.top - n.bottom < 360); return (Object.keys(n) as (keyof typeof n)[]).every((k) => Math.abs(n[k] - o[k]) < 1) ? o : n; });
+    const H = host.current!; let off = false; const measure = () => setSafe((o) => { const n = measureEdges(H); setFlat(H.clientHeight - n.top - n.bottom < 260); setVast(H.clientHeight < 760 ? 0 : H.clientWidth - n.left - n.right > 1050 ? 8 : 0); setTiny(H.clientWidth < 560 || H.clientHeight - n.top - n.bottom < 360); return (Object.keys(n) as (keyof typeof n)[]).every((k) => Math.abs(n[k] - o[k]) < 1) ? o : n; });
     let queued = 0; const later = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => { measure(); fallback(); }); };
     const stopEdges = onEdges(later), ro = new ResizeObserver(later); ro.observe(H); later();
     const canvas = H.querySelector<HTMLDivElement>('.world-canvas')!, load = engine['./stage/index.ts'];

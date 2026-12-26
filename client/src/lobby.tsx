@@ -105,7 +105,7 @@ export function Lobby({ room }: { room: RoomState }) {
       </> : <div className="sheet" ref={foot}>
         <div className="panel">
           <div className="tabs" role="tablist">{tabs.map(([k, i, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Icon name={i} /> {t}{k === 'people' && count}</button>)}</div>
-          <div className="sheet-body" ref={sheetMore}>{tab === 'invite' ? Invite : tab === 'people' ? People : Rules}</div>
+          <div className={`sheet-body${tab === 'invite' ? ' fit' : ''}`} ref={sheetMore}>{tab === 'invite' ? Invite : tab === 'people' ? People : Rules}</div>
         </div>
         {Dock}
       </div>}
