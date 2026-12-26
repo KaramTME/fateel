@@ -5,7 +5,7 @@ import { LIMITS, type Ack, type FuseMode, type RoomState, type Settings } from '
 import { ask, ERRORS, leave, onFx } from './net';
 import { buzz, sfx } from './sound';
 import { Pix } from './stage/sprite';
-import { copyText, Dialog, Icon, IconButton, SoundButton, useCountdown, useEdge, useMedia, useStore } from './ui';
+import { copyText, Dialog, Icon, IconButton, SoundButton, useCountdown, useEdge, useMedia, useMore, useStore } from './ui';
 import { onPickPlayer } from './world';
 
 const Qr = ({ text }: { text: string }) => {
@@ -32,7 +32,7 @@ export function Lobby({ room }: { room: RoomState }) {
   const s = room.settings, host = room.hostId === room.you, players = room.players.filter((p) => !p.spectator), watchers = room.players.filter((p) => p.spectator), wide = useMedia('(min-width: 900px)');
   const [error, setError] = useState(''), [toast, setToast] = useState(''), [dialog, setDialog] = useState<'qr' | 'leave' | null>(null), [tab, setTab] = useState<'invite' | 'people' | 'settings'>('invite'), [picked, setPicked] = useState<string | null>(null);
   const { phaseEndsAt } = useStore(), left = useCountdown(phaseEndsAt);
-  const start = useEdge(wide ? 'right' : null), end = useEdge(wide ? 'left' : null), foot = useEdge('bottom'), head = useEdge('top');
+  const start = useEdge(wide ? 'right' : null), end = useEdge(wide ? 'left' : null), foot = useEdge('bottom'), head = useEdge('top'), startMore = useMore(start), endMore = useMore(end), sheetMore = useMore();
   const link = `${location.origin}/room/${room.code}`, invite = `تحدٍّ جديد في فتيل! ادخل الغرفة وأجب قبل أن ينفجر وهّاج:\n${link}`;
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 1800); return () => clearTimeout(t); }, [toast]);
   useEffect(() => { if (!error) return; const t = setTimeout(() => setError(''), 4000); return () => clearTimeout(t); }, [error]);
@@ -58,7 +58,7 @@ export function Lobby({ room }: { room: RoomState }) {
   </div>;
   const People = <ul className="people">{[...players, ...watchers].map((p) => (
     <li key={p.id} className={`${p.connected ? '' : 'away'}${p.id === room.you ? ' me' : ''}${picked === p.id ? ' picked' : ''}`}>
-      <span className="thumb"><Pix anim={`${p.avatar}/idle`} scale={0.5} box={[80, 72]} play={false} /></span>
+      <span className="thumb"><Pix anim={`${p.avatar}/idle`} face={[48, 40]} play={false} /></span>
       <span className="who"><bdi>{p.name}</bdi><small>{[p.id === room.you && 'أنت', p.id === room.hostId && 'المضيف', p.spectator && 'متفرج', !p.connected && 'انقطع اتصاله'].filter(Boolean).join('، ')}</small></span>
       {p.id === room.hostId && <Icon name="crown" />}{p.spectator && <Icon name="eye" />}
       {host && p.id !== room.you && <span className="acts">
@@ -99,13 +99,13 @@ export function Lobby({ room }: { room: RoomState }) {
         <SoundButton />
       </header>
       {wide ? <>
-        <section className="panel side start" ref={start}><h2>رمز الغرفة</h2>{Code}{Invite}<hr /><h2>اللاعبون {count}</h2>{People}</section>
-        <section className="panel side end" ref={end}><h2>{host ? 'إعدادات اللعبة' : 'قواعد هذه الغرفة'}</h2><hr />{Rules}</section>
+        <section className="panel side start" ref={startMore}><h2>رمز الغرفة</h2>{Code}{Invite}<hr /><h2>اللاعبون {count}</h2>{People}</section>
+        <section className="panel side end" ref={endMore}><h2>{host ? 'إعدادات اللعبة' : 'قواعد هذه الغرفة'}</h2><hr />{Rules}</section>
         {Dock}
       </> : <div className="sheet" ref={foot}>
         <div className="panel">
           <div className="tabs" role="tablist">{tabs.map(([k, i, t]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Icon name={i} /> {t}{k === 'people' && count}</button>)}</div>
-          <div className="sheet-body">{tab === 'invite' ? Invite : tab === 'people' ? People : Rules}</div>
+          <div className="sheet-body" ref={sheetMore}>{tab === 'invite' ? Invite : tab === 'people' ? People : Rules}</div>
         </div>
         {Dock}
       </div>}

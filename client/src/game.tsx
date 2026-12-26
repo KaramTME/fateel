@@ -83,14 +83,13 @@ export function Game({ room }: { room: RoomState }) {
   const report = async () => { if (!note?.report) return; const p = note.report; say({ kind: 'good', text: 'شكرًا، سنراجع إجابتك.' }); await ask<Ack>('game:report', p); input.current?.focus({ preventScroll: true }); };
 
   const holderName = name(room.holder), heat = room.phase === 'play' ? room.heat : 0, plain = !!room.question?.plain, tier = (t: Tier) => (plain ? TIER_COLORLESS : tierColor(t));
-  const turn = room.phase === 'boom' && room.boom ? { cls: 'calm', title: room.boom.out ? 'خرج لاعب' : 'سؤال جديد بعد لحظات', hint: '' }
+  const turn = room.phase === 'boom' && room.boom ? { cls: 'blast', title: room.boom.player === room.you ? 'انفجر وهّاج عندك!' : `انفجر وهّاج عند ${name(room.boom.player)}!`, hint: room.boom.out ? 'خرج من المباراة' : 'خسر قلبًا' }
     : room.phase === 'intro' ? { cls: '', title: room.holder === room.you ? 'ستبدأ أنت' : holderName ? `يبدأ ${holderName}` : 'استعدوا', hint: '' }
     : mine ? { cls: heat >= 2 ? 'mine hot' : 'mine', title: 'دورك!', hint: heat >= 2 ? 'أسرع قبل أن ينفجر!' : 'اكتب إجابتك' }
     : { cls: heat >= 2 ? 'warm' : '', title: `دور ${holderName}`, hint: heat >= 2 ? 'وهّاج على وشك الانفجار!' : typing[room.holder ?? ''] ? 'يكتب الآن' : 'يفكر' };
   let center;
   if (room.phase === 'intro') center = <div className="banner intro" key={'i' + room.question?.id}><small>{room.round > 0 ? <>الجولة <b className="num">{room.round}</b></> : 'سؤال جديد'}</small><b>{TOPIC[room.question?.topic ?? ''] ?? 'استعدوا'}</b></div>;
-  else if (room.phase === 'boom' && room.boom) center = <div className="banner boom" key={'b' + room.round}><b>{room.boom.player === room.you ? 'انفجر وهّاج عندك!' : `انفجر وهّاج عند ${name(room.boom.player)}!`}</b><small>{room.boom.out ? <><Icon name="skull" /> خرج من المباراة</> : <><Pix anim="icon/heart_break" /> خسر قلبًا</>}</small></div>;
-  else if (cheer) center = <div className={`banner cheer t${plain ? 1 : cheer.tier}`} key={cheer.id} style={{ '--tier': tier(cheer.tier) } as React.CSSProperties} ref={banner}><b style={{ '--n': Math.max(6, cheer.text.length) } as React.CSSProperties}><bdi>{cheer.text}</bdi></b>{!plain && <small><Pips tier={cheer.tier} />{cheer.tier === 6 ? 'إجابة أسطورية!' : `إجابة ${TIER_NAMES[cheer.tier]}`}</small>}</div>;
+  else if (cheer && room.phase !== 'boom') center = <div className={`banner cheer t${plain ? 1 : cheer.tier}`} key={cheer.id} style={{ '--tier': tier(cheer.tier) } as React.CSSProperties} ref={banner}><b style={{ '--n': Math.max(6, cheer.text.length) } as React.CSSProperties}><bdi>{cheer.text}</bdi></b>{!plain && <small><Pips tier={cheer.tier} />{cheer.tier === 6 ? 'إجابة أسطورية!' : `إجابة ${TIER_NAMES[cheer.tier]}`}</small>}</div>;
 
   const used = [...room.used].reverse(), keep = (e: React.PointerEvent) => e.preventDefault(); // never steal focus from the answer box: the phone keyboard would close
   return (
@@ -99,7 +98,7 @@ export function Game({ room }: { room: RoomState }) {
         <IconButton icon="exit" label="غادر المباراة" onPointerDown={keep} onClick={() => setLeaving(true)} />
         <div className="qbox">
           <div className="panel qpanel"><h1 className="question" data-testid="question" key={room.question?.id}>{room.question?.text ?? '…'}</h1></div>
-          <p className={`turn ${turn.cls}`} data-testid="turn"><b>{turn.title}</b>{turn.hint && <span>{turn.hint}</span>}</p>
+          <p className={`turn ${turn.cls}`} data-testid="turn"><b>{turn.title}</b>{turn.hint && <span>{turn.cls === 'blast' && (room.boom?.out ? <Icon name="skull" /> : <Icon name="heart" />)}{turn.hint}</span>}</p>
         </div>
         <SoundButton />
       </header>

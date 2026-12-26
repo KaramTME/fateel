@@ -77,6 +77,16 @@ export async function copyText(text: string) {
   const ok = document.execCommand('copy'); t.remove(); return ok;
 }
 
+/** Marks a scrolling box with "more" while something waits below its edge, so a hint can be drawn there. */
+export function useMore(also?: (el: HTMLElement | null) => void) {
+  const off = useRef<(() => void) | null>(null);
+  return useCallback((el: HTMLElement | null) => {
+    off.current?.(); off.current = null; also?.(el); if (!el) return;
+    const look = () => el.classList.toggle('more', el.scrollHeight - el.scrollTop - el.clientHeight > 12), ro = new ResizeObserver(look), mo = new MutationObserver(look);
+    el.addEventListener('scroll', look, { passive: true }); ro.observe(el); mo.observe(el, { childList: true, subtree: true }); look(); off.current = () => { el.removeEventListener('scroll', look); ro.disconnect(); mo.disconnect(); };
+  }, [also]);
+}
+
 /** Interface that covers an edge of the world registers here; the stage keeps its creatures out from under it. */
 export type Edge = 'top' | 'bottom' | 'left' | 'right';
 const edges = new Map<HTMLElement, Edge>(), edgeSubs = new Set<() => void>(), shout = () => edgeSubs.forEach((f) => f());

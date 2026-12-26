@@ -27,7 +27,7 @@ export function ProfileEditor({ me, change, nameRef, autoFocus }: { me: Profile;
       </label>
       <div className="cap row"><span>مخلوقك</span><b>{AVATAR_NAMES[me.avatar]}</b></div>
       <div className="picker" role="radiogroup" aria-label="اختر مخلوقك">
-        {AVATARS.map((a) => <button key={a} type="button" role="radio" aria-checked={a === me.avatar} aria-label={AVATAR_NAMES[a]} data-tip={AVATAR_NAMES[a]} onPointerEnter={() => setHot(a)} onPointerLeave={() => setHot(null)} onClick={() => { change({ avatar: a }); sfx.tap(); }}><Pix anim={`${a}/${a === me.avatar ? 'happy' : 'idle'}`} scale={wide ? 1 : 0.67} box={[84, 80]} play={a === me.avatar || a === hot} /></button>)}
+        {AVATARS.map((a) => <button key={a} type="button" role="radio" aria-checked={a === me.avatar} aria-label={AVATAR_NAMES[a]} data-tip={AVATAR_NAMES[a]} onPointerEnter={() => setHot(a)} onPointerLeave={() => setHot(null)} onClick={() => { change({ avatar: a }); sfx.tap(); }}><Pix anim={`${a}/${a === me.avatar ? 'happy' : 'idle'}`} face={wide ? [56, 58] : [54, 48]} play={a === me.avatar || a === hot} /></button>)}
       </div>
     </div>
   );
@@ -36,7 +36,7 @@ export function ProfileEditor({ me, change, nameRef, autoFocus }: { me: Profile;
 function RoomList({ rooms, busy, onJoin }: { rooms: PublicRoom[] | null; busy: boolean; onJoin: (code: string) => void }) {
   if (!rooms?.length) return <p className="empty">{rooms ? 'لا توجد غرف عامة الآن. أنشئ غرفة واجعلها متاحة لأي لاعب.' : 'جارٍ البحث…'}</p>;
   return <ul className="rooms">{rooms.map((r) => (
-    <li key={r.code}><span className="thumb"><Pix anim={`${r.hostAvatar}/idle`} scale={0.67} box={[80, 72]} play={false} /></span>
+    <li key={r.code}><span className="thumb"><Pix anim={`${r.hostAvatar}/idle`} face={[52, 44]} play={false} /></span>
       <span className="room-info"><b><bdi>{r.host}</bdi></b><small>{r.phase === 'lobby' ? 'في الانتظار' : 'المباراة جارية'}</small></span>
       <span className="count" dir="ltr">{r.players}/{r.max}</span>
       <button className="btn small" disabled={busy} onClick={() => onJoin(r.code)}>{r.phase === 'lobby' ? 'انضم' : 'شاهد'}</button></li>))}</ul>;

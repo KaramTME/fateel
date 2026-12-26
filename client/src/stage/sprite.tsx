@@ -18,16 +18,19 @@ const live = new Set<(t: number) => void>(); let raf = 0;
 const tick = (t: number) => { live.forEach((f) => f(t)); raf = live.size ? requestAnimationFrame(tick) : 0; };
 const still = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Draws one atlas animation at a whole number of screen pixels per art pixel. `box` centres it in a fixed cell (art pixels), standing on its floor. */
-export function Pix({ anim, scale = 1, className = '', play = true, title, box }: PixProps & { box?: [number, number] }) {
+/** Where each creature looks from, in art pixels from its feet: portraits are framed around the eyes. */
+const EYES: Record<string, [number, number]> = { crab: [0, -30], octopus: [0, -23], seahorse: [-3, -37], jelly: [0, -32], turtle: [-1, -26], manta: [0, -35], nautilus: [-6, -21], eel: [0, -40], lobster: [-1, -33], slug: [-5, -16], hammerhead: [-2, -34], isopod: [0, -17] };
+/** Draws one atlas animation at a whole number of screen pixels per art pixel. `face` is a portrait window in CSS pixels, framed on the eyes. */
+export function Pix({ anim, scale = 1, className = '', play = true, title, face }: PixProps & { face?: [number, number] }) {
   const ref = useRef<HTMLCanvasElement>(null), [, again] = useState(0), a = anims.get(anim) ?? (anim.includes('/') ? anims.get(anim.replace(/\/.*/, '/idle')) : undefined);
   useEffect(() => { if (a) return; const f = () => again((n) => n + 1); waiting.add(f); return () => { waiting.delete(f); }; }, [a]);
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1, k = Math.max(1, Math.round(scale * dpr));
-  const [w, h] = box ?? (a ? [a.frames[0][2], a.frames[0][3]] : [16, 16]);
+  const [w, h] = face ? [Math.ceil((face[0] * dpr) / k), Math.ceil((face[1] * dpr) / k)] : a ? [a.frames[0][2], a.frames[0][3]] : [16, 16];
+  const [ex, ey] = EYES[anim.split('/')[0]] ?? [0, 0], frame = (size: number, eye: number, room: number) => Math.round(size <= room ? (room - size) / 2 : Math.min(0, Math.max(room - size, room / 2 - eye)));
   useEffect(() => {
     const g = ref.current?.getContext('2d'); if (!g || !a) return;
     let last = -1; const start = performance.now();
-    const draw = (i: number) => { if (i === last) return; last = i; const [x, y, fw, fh] = a.frames[i]; g.clearRect(0, 0, w, h); g.drawImage(a.img, x, y, fw, fh, box ? Math.round(w / 2 - a.ax) : 0, box ? h - a.ay : 0, fw, fh); };
+    const draw = (i: number) => { if (i === last) return; last = i; const [x, y, fw, fh] = a.frames[i]; g.clearRect(0, 0, w, h); g.drawImage(a.img, x, y, fw, fh, face ? frame(fw, a.ax + ex, w) : 0, face ? frame(fh, a.ay + ey, h) : 0, fw, fh); };
     const n = a.frames.length;
     if (!play || n === 1 || still?.matches) { draw(a.loop ? 0 : n - 1); return; }
     const step = (t: number) => { const i = Math.max(0, Math.floor(((t - start) / 1000) * a.fps)); draw(a.loop ? i % n : Math.min(n - 1, i)); if (!a.loop && i >= n - 1) live.delete(step); };
