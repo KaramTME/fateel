@@ -44,7 +44,7 @@ All of them are optional; `.env.example` lists them too.
 | `DATABASE_URL` | Postgres. Keeps anonymous answer counts (which adjust rarity), reported answers and match results. |
 | `REDIS_URL` | Redis. Keeps open rooms through a restart or redeploy. |
 
-Without a database the game is complete, but rarity stays at its starting estimate and reports are lost on restart. After setting `DATABASE_URL` for the first time, load the questions with `npm run db:seed`.
+Without a database the game is complete, but rarity learning, reports and results are kept only on the server's own disk, which free hosts wipe on every restart. The questions themselves are always part of the build, never at risk. The database tables are created on first start.
 
 ## Questions and answers
 
@@ -55,11 +55,20 @@ knowledge/sources/*.json    snapshots of open datasets (see knowledge/manifest.j
 knowledge/build/            what the game loads, plus a quality report
 ```
 
-- **Add questions or answers:** edit a file in `knowledge/curated`, then run `npm run content:build` and `npm run content:audit`. No game code changes.
-- **Refresh the open datasets:** `npx tsx scripts/kb/fetch.ts --force`, then `npx tsx scripts/kb/extract.ts`.
-- **Grow the library from Wikidata:** `npx tsx scripts/kb/wikidata.ts`. It runs 200+ polite queries, resumes if it is interrupted, and imports only entities that have an Arabic name. Set `WIKIDATA_USER_AGENT` to something with your contact address. Then build and audit again.
+- **Add questions or answers:** edit a file in `knowledge/curated`, then run `npm run content:build` and `npm run content:check`. No game code changes.
+- **Refresh the open datasets:** `npm run kb:fetch -- --force`, then `npm run kb:extract`.
+- **Grow the library from Wikidata:** `npm run kb:wikidata`. It runs 200+ polite queries, resumes if it is interrupted, and imports only entities that have an Arabic name. Set `WIKIDATA_USER_AGENT` to something with your contact address. Then build and check again.
 
 The importer has been checked against a small hand-written sample only, not against the live service.
+
+## What hosting costs (checked 26 December 2026)
+
+| Host | Free offer | Watch out for |
+| --- | --- | --- |
+| [Render](https://render.com/docs/free) | 512 MB RAM, 0.1 CPU, 750 hours a month | Sleeps after 15 quiet minutes, about a minute to wake. An open game keeps it awake. Free Postgres is deleted after 30 days. |
+| [Railway](https://docs.railway.com/pricing/plans) | One-time $5 trial credit, then a small monthly credit (sources disagree: $1 or $5) | Hobby plan is $5 a month |
+| [Fly.io](https://fly.io/changelog/introducing-the-free-plan) | $5 of usage a month, no sleeping | Needs a card; going past $5 is billed |
+| [Neon](https://neon.com/docs/introduction/free-plan) (Postgres only) | 1 GB, 100 compute hours a month | Pauses when idle and wakes by itself |
 
 ## Tests
 
@@ -69,7 +78,9 @@ npm run test:load      # WebSocket players; URL, ROOMS, PLAYERS, SECONDS
 npm run test:e2e       # real browsers against a running server; URL, ONLY, SHOTS
 ```
 
-Both take `URL=https://your-address` to test the live site.
+Both take `URL=https://your-address` to test the live site. The load test needs a server started with `RATE_LIMIT=off`, because all its players share one address.
+
+Last results (26 December 2026, production build, 2 shared CPU cores): 12 of 12 browser scenarios passed, including a full match with ten players on desktop, iPhone and Android profiles. Those are Chromium with each phone's screen and touch settings, not real phones or Safari. With 300 WebSocket players in 30 rooms, answers were checked in 1 ms at the median and 6 ms at the 99th percentile, and the server used about 210 MB of memory. The players ran on the same machine, so internet delay is not included.
 
 ## Limits
 

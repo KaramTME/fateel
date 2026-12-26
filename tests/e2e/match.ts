@@ -93,6 +93,13 @@ async function play(ps: Player[], done: (s: RoomState) => boolean, opt: { freeze
 }
 const start = async (h: Player) => { await h.id('start-game').click(); await h.wait('the first question', (s) => s.phase === 'play', 20000); };
 
+/** Shortens a ten-player match: the host turns hearts down to one in the lobby settings. */
+async function oneHeart(h: Player) {
+  const less = h.page.getByRole('button', { name: /القلوب لكل لاعب.*أقل/ });
+  for (let i = 0; i < 4 && h.state!.settings.hearts > 1; i++) { await less.click(); await sleep(400); }
+  assert(h.state!.settings.hearts === 1, 'the host can change hearts');
+}
+
 const scenarios: Record<string, () => Promise<string>> = {
   async rematch() {
     const { p: a, code } = await host('سالم');
@@ -122,6 +129,7 @@ const scenarios: Record<string, () => Promise<string>> = {
     for (let i = 1; i < 10; i++) ps.push(await join('لاعب ' + (i + 1), code, KINDS[i % 3]));
     await a.wait('ten players', (s) => s.players.length === 10);
     await a.shot('10-lobby-ten-android');
+    await oneHeart(a);
     await start(a);
     await play(ps, (s) => s.turn >= 12 || s.players.filter((p) => !p.alive).length > 0, { ms: 60000 });
     await ps[3].shot('11-ten-desktop'); await ps[1].shot('12-ten-iphone'); await ps[2].shot('13-ten-android');
