@@ -83,7 +83,7 @@ export function Game({ room }: { room: RoomState }) {
   const report = async () => { if (!note?.report) return; const p = note.report; say({ kind: 'good', text: 'شكرًا، سنراجع إجابتك.' }); await ask<Ack>('game:report', p); input.current?.focus({ preventScroll: true }); };
 
   const holderName = name(room.holder), heat = room.phase === 'play' ? room.heat : 0, plain = !!room.question?.plain, tier = (t: Tier) => (plain ? TIER_COLORLESS : tierColor(t));
-  const turn = room.phase === 'boom' && room.boom ? { cls: 'hot', title: room.boom.player === room.you ? 'انفجر وهّاج عندك' : `انفجر وهّاج عند ${name(room.boom.player)}`, hint: '' }
+  const turn = room.phase === 'boom' && room.boom ? { cls: 'calm', title: room.boom.out ? 'خرج لاعب' : 'سؤال جديد بعد لحظات', hint: '' }
     : room.phase === 'intro' ? { cls: '', title: room.holder === room.you ? 'ستبدأ أنت' : holderName ? `يبدأ ${holderName}` : 'استعدوا', hint: '' }
     : mine ? { cls: heat >= 2 ? 'mine hot' : 'mine', title: 'دورك!', hint: heat >= 2 ? 'أسرع قبل أن ينفجر!' : 'اكتب إجابتك' }
     : { cls: heat >= 2 ? 'warm' : '', title: `دور ${holderName}`, hint: heat >= 2 ? 'وهّاج على وشك الانفجار!' : typing[room.holder ?? ''] ? 'يكتب الآن' : 'يفكر' };
@@ -110,7 +110,7 @@ export function Game({ room }: { room: RoomState }) {
         <div className="status" aria-live="polite">
           {note ? <p className={`note ${note.kind}`}><Icon name={note.kind === 'bad' ? 'cross' : note.kind === 'good' ? 'check' : 'flag'} /><span>{note.text}</span>{note.report && <button className="btn small" onPointerDown={keep} onClick={report}>إجابتي صحيحة</button>}</p>
             : room.phase === 'boom' && room.boom?.missed.length ? <p className="note missed"><span>كان يمكن أن تقولوا: <b>{room.boom.missed.join('، ')}</b></span></p>
-            : !wide && <div className="strip" aria-hidden="true">{used.slice(0, 30).map((u, i) => <span key={room.used.length - i} style={{ '--tier': tier(u.tier) } as React.CSSProperties}>{u.text}</span>)}{!used.length && <em>لم تُقل أي إجابة بعد</em>}</div>}
+            : !wide && <div className="strip" aria-hidden="true">{used.slice(0, 30).map((u, i) => <span key={room.used.length - i} style={{ '--tier': tier(u.tier) } as React.CSSProperties}>{u.text}</span>)}{!used.length && <em>كل الإجابات متاحة</em>}</div>}
         </div>
         <div className={`console${mine ? ' mine' : ''}`}>
           <div className="react-box">

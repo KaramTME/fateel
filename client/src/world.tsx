@@ -51,7 +51,7 @@ export function World() {
     const H = host.current; if (!H) return; const w = H.clientWidth, h = H.clientHeight;
     for (const s of seats.current) {
       const el = els.current.get(s.id); if (!el) continue;
-      const half = el.offsetWidth / 2, x = Math.round(Math.max(half + 2, Math.min(w - half - 2, s.x))), y = Math.round(Math.min(h - latest.current.safe.bottom - 2, s.y + 26));
+      const half = el.offsetWidth / 2, x = Math.round(Math.max(half + 2, Math.min(w - half - 2, s.x))), y = Math.round(Math.min(h - latest.current.safe.bottom - el.offsetHeight + 24, s.y + 26));
       el.style.transform = `translate(${x}px, ${y}px)`; el.style.setProperty('--lift', `${Math.round(s.h)}px`); el.style.visibility = 'visible';
     }
   };

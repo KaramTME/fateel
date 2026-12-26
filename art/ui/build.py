@@ -157,7 +157,7 @@ def faces():
 
 def lettering():
     """The wordmark: fateel means wick, so the stem of its last letter burns."""
-    W, H = 132, 84; m = np.zeros((H, W), bool); T = 9; base = 52
+    W, H = 132, 69; m = np.zeros((H, W), bool); T = 9; base = 52
     def box(x0, y0, x1, y1, cut=2):
         for y in range(y0, y1):
             for x in range(x0, x1): m[y, x] |= min(x - x0, x1 - 1 - x) + min(y - y0, y1 - 1 - y) >= cut
