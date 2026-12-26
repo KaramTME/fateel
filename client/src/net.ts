@@ -47,7 +47,11 @@ function uid(): string {
   return id;
 }
 export function loadProfile(): Profile {
-  try { const p = JSON.parse(localStorage.getItem('fateel.me') ?? ''); if (AVATARS.includes(p.avatar) && typeof p.name === 'string') return p; } catch { /* first visit */ }
+  try {
+    const p = JSON.parse(localStorage.getItem('fateel.me') ?? '');
+    // creatures from an older version of the game turn into one of today's, always the same one, and the name stays
+    if (typeof p.name === 'string') return { name: p.name, avatar: AVATARS.includes(p.avatar) ? p.avatar : AVATARS[[...String(p.avatar)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % AVATARS.length] };
+  } catch { /* first visit */ }
   return { name: '', avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)] };
 }
 export const saveProfile = (p: Profile) => { try { localStorage.setItem('fateel.me', JSON.stringify(p)); } catch { /* storage blocked */ } };

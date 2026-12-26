@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { connect, takeOver } from './net';
-import { Logo, useStore, useViewport } from './ui';
-import { Bomb } from './bomb';
+import { Icon, Logo, useStore, useViewport } from './ui';
+import { World } from './world';
 import { Home, Invite } from './home';
 import { Lobby } from './lobby';
 import { Game } from './game';
@@ -17,23 +17,25 @@ export default function App({ live = true }: { live?: boolean }) {
   const heat = room && room.phase === 'play' ? room.heat : room?.phase === 'boom' ? 3 : 0;
   useEffect(() => { document.documentElement.dataset.heat = String(heat); }, [heat]);
 
-  let screen;
-  if (closed === 'replaced') screen = <Closed title="اللعبة مفتوحة في نافذة أخرى" text="يمكنك متابعة اللعب من هنا، وستتوقف النافذة الأخرى." action="تابع من هنا" onClick={takeOver} />;
-  else if (link === 'booting' && !room && patient) screen = <div className="page mid"><Logo width={260} /></div>;
-  else if (room?.phase === 'lobby') screen = <Lobby room={room} />;
-  else if (room?.phase === 'results' && room.results) screen = <ResultsScreen room={room} results={room.results} />;
-  else if (room) screen = <Game room={room} />;
-  else if (invite) screen = <Invite code={invite} />;
-  else screen = <Home />;
+  let screen: ReactNode, key: string;
+  if (closed === 'replaced') { key = 'closed'; screen = <Notice icon="link" title="اللعبة مفتوحة في نافذة أخرى" text="يمكنك متابعة اللعب من هنا، وستتوقف النافذة الأخرى."><button className="btn main" onClick={takeOver}>تابع من هنا</button></Notice>; }
+  else if (link === 'booting' && !room && patient) { key = 'boot'; screen = <div className="boot"><Logo size={3} /><Loading /></div>; }
+  else if (room?.phase === 'lobby') { key = 'lobby'; screen = <Lobby room={room} />; }
+  else if (room?.phase === 'results' && room.results) { key = 'results'; screen = <ResultsScreen room={room} results={room.results} />; }
+  else if (room) { key = 'game'; screen = <Game room={room} />; }
+  else if (invite) { key = 'invite'; screen = <Invite code={invite} />; }
+  else { key = 'home'; screen = <Home />; }
   return (
     <div className="app">
-      {screen}
+      <World />
+      <div className="screen" key={key}>{screen}</div>
       {link === 'offline' && closed !== 'replaced' && (
-        <div className="veil offline" role="alertdialog" aria-label="انقطع الاتصال"><div className="dialog"><Bomb asleep lit={false} size={96} /><h2>انقطع الاتصال</h2><p>نحاول إعادتك تلقائيًا… {room ? 'مكانك وقلوبك محفوظة.' : ''}</p></div></div>
+        <div className="veil offline" role="alertdialog" aria-label="انقطع الاتصال"><div className="panel dialog"><h2><Icon name="wifi" size={1.5} /> انقطع الاتصال</h2><hr /><div className="dialog-body"><p>نحاول إعادتك تلقائيًا. {room ? 'مكانك وقلوبك محفوظة.' : ''}</p><Loading /></div></div></div>
       )}
     </div>
   );
 }
-function Closed({ title, text, action, onClick }: { title: string; text: string; action: string; onClick: () => void }) {
-  return <div className="page mid"><Bomb asleep lit={false} size={130} /><h2>{title}</h2><p>{text}</p><button className="btn main" onClick={onClick}>{action}</button></div>;
+export const Loading = () => <span className="loading" role="status" aria-label="جارٍ التحميل">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 0.1}s` }} />)}</span>;
+function Notice({ icon, title, text, children }: { icon: string; title: string; text: string; children: ReactNode }) {
+  return <div className="center-box"><div className="panel dialog"><h2><Icon name={icon} size={1.5} /> {title}</h2><hr /><div className="dialog-body"><p>{text}</p>{children}</div></div></div>;
 }

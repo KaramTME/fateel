@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AVATARS, LIMITS, type Ack, type AvatarId, type Profile, type PublicRoom } from '../../shared/protocol';
-import { AVATAR_NAMES, Character, type Mood } from './characters';
-import { Rug, Bomb } from './bomb';
-import { ask, cleanCode, ERRORS, goBackToRoom, loadProfile, otherRoom, saveProfile, set } from './net';
+import { AVATARS, LIMITS, type Ack, type Profile, type PublicRoom } from '../../shared/protocol';
+import { ask, cleanCode, ERRORS, goBackToRoom, otherRoom, set } from './net';
 import { sfx } from './sound';
-import { Icon, Logo, SoundButton, useStore } from './ui';
+import { Pix } from './stage/sprite';
+import { AVATAR_NAMES, Icon, Logo, SoundButton, useEdge, useMedia, useProfile, useStore } from './ui';
 
-export function useProfile() {
-  const [me, setMe] = useState<Profile>(loadProfile);
-  return [me, (p: Partial<Profile>) => setMe((m) => { const n = { ...m, ...p }; saveProfile(n); return n; })] as const;
-}
 function useEnter(me: Profile) {
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const nameRef = useRef<HTMLInputElement>(null);
@@ -24,31 +19,34 @@ function useEnter(me: Profile) {
 }
 
 export function ProfileEditor({ me, change, nameRef, autoFocus }: { me: Profile; change: (p: Partial<Profile>) => void; nameRef?: React.RefObject<HTMLInputElement | null>; autoFocus?: boolean }) {
-  const strip = useRef<HTMLDivElement>(null);
-  const [mood, setMood] = useState<Mood>('idle');
-  const pick = (a: AvatarId) => { change({ avatar: a }); setMood('happy'); sfx.tap(); };
-  useEffect(() => { if (mood !== 'happy') return; const t = setTimeout(() => setMood('idle'), 900); return () => clearTimeout(t); }, [mood, me.avatar]);
-  useEffect(() => { const el = strip.current?.querySelector<HTMLElement>('[aria-checked=true]'); if (el && strip.current) strip.current.scrollTo({ left: el.offsetLeft - strip.current.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' }); }, [me.avatar]);
+  const [hot, setHot] = useState<string | null>(null), wide = useMedia('(min-width: 900px)');
   return (
     <div className="profile">
-      <div className="profile-row">
-        <div className="profile-char"><Character id={me.avatar} mood={mood} size="100%" look={[-0.6, 0.2]} /></div>
-        <label className="field"><span>اسمك في اللعبة</span>
-          <input ref={nameRef} data-testid="name-input" value={me.name} maxLength={LIMITS.nameMax} autoFocus={autoFocus} placeholder="اكتب اسمك" autoComplete="nickname" enterKeyHint="done" onChange={(e) => { change({ name: e.target.value }); setMood('type'); }} onBlur={() => setMood('idle')} />
-        </label>
-      </div>
-      <div className="avatars" role="radiogroup" aria-label="اختر شخصيتك" ref={strip}>
-        {AVATARS.map((a) => <button key={a} type="button" role="radio" aria-checked={a === me.avatar} aria-label={AVATAR_NAMES[a]} onClick={() => pick(a)}><Character id={a} size={52} still /></button>)}
+      <label className="field"><span className="cap">اسمك</span>
+        <input ref={nameRef} data-testid="name-input" value={me.name} maxLength={LIMITS.nameMax} autoFocus={autoFocus} placeholder="اكتب اسمك" autoComplete="nickname" enterKeyHint="done" onChange={(e) => change({ name: e.target.value })} />
+      </label>
+      <div className="cap row"><span>مخلوقك</span><b>{AVATAR_NAMES[me.avatar]}</b></div>
+      <div className="picker" role="radiogroup" aria-label="اختر مخلوقك">
+        {AVATARS.map((a) => <button key={a} type="button" role="radio" aria-checked={a === me.avatar} aria-label={AVATAR_NAMES[a]} data-tip={AVATAR_NAMES[a]} onPointerEnter={() => setHot(a)} onPointerLeave={() => setHot(null)} onClick={() => { change({ avatar: a }); sfx.tap(); }}><Pix anim={`${a}/${a === me.avatar ? 'happy' : 'idle'}`} scale={wide ? 1 : 0.67} box={[84, 80]} play={a === me.avatar || a === hot} /></button>)}
       </div>
     </div>
   );
 }
 
+function RoomList({ rooms, busy, onJoin }: { rooms: PublicRoom[] | null; busy: boolean; onJoin: (code: string) => void }) {
+  if (!rooms?.length) return <p className="empty">{rooms ? 'لا توجد غرف عامة الآن. أنشئ غرفة واجعلها متاحة لأي لاعب.' : 'جارٍ البحث…'}</p>;
+  return <ul className="rooms">{rooms.map((r) => (
+    <li key={r.code}><span className="thumb"><Pix anim={`${r.hostAvatar}/idle`} scale={0.67} box={[80, 72]} play={false} /></span>
+      <span className="room-info"><b><bdi>{r.host}</bdi></b><small>{r.phase === 'lobby' ? 'في الانتظار' : 'المباراة جارية'}</small></span>
+      <span className="count" dir="ltr">{r.players}/{r.max}</span>
+      <button className="btn small" disabled={busy} onClick={() => onJoin(r.code)}>{r.phase === 'lobby' ? 'انضم' : 'شاهد'}</button></li>))}</ul>;
+}
+
 export function Home() {
-  const { closed, notice } = useStore();
-  const [me, change] = useProfile();
-  const { busy, error, setError, enter, nameRef } = useEnter(me);
-  const [code, setCode] = useState(''), [rooms, setRooms] = useState<PublicRoom[] | null>(null);
+  const { closed, notice } = useStore(), wide = useMedia('(min-width: 900px)');
+  const [me, change] = useProfile(), { busy, error, setError, enter, nameRef } = useEnter(me);
+  const [code, setCode] = useState(''), [rooms, setRooms] = useState<PublicRoom[] | null>(null), [tab, setTab] = useState<'play' | 'rooms'>('play');
+  const panel = useEdge(wide ? 'right' : 'bottom'), head = useEdge('top');
   useEffect(() => {
     let live = true; const load = async () => { const r = await ask<PublicRoom[] | { ok: false }>('rooms:list'); if (live) setRooms(Array.isArray(r) ? r : []); };
     void load(); const t = setInterval(load, 5000); return () => { live = false; clearInterval(t); };
@@ -56,51 +54,46 @@ export function Home() {
   const join = (e: FormEvent) => { e.preventDefault(); if (code.length < 4) { setError('الرمز أربعة أحرف.'); return; } void enter('room:join', { code }); };
   const message = error || (closed === 'kicked' ? ERRORS.kicked : closed === 'closed' ? 'أُغلقت الغرفة.' : notice ?? '');
   return (
-    <div className="page home">
+    <div className="home">
+      <header className="masthead" ref={head}><Logo size={wide ? 3 : 1.5} /><p className="tagline">سؤال واحد، ووهّاج يقفز بينكم. أجب قبل أن ينفجر!</p></header>
       <div className="corner"><SoundButton /></div>
-      <section className="home-art" aria-hidden="true">
-        <div className="art-rug"><Rug />
-          {(['camel', 'owl', 'coffee', 'octopus', 'cactus', 'cat', 'watermelon'] as AvatarId[]).map((a, i) => <span key={a} className={`art-char a${i}`}><Character id={a} size="100%" mood={i === 0 ? 'scared' : i === 6 ? 'happy' : 'idle'} look={[Math.cos(i), 0.4]} delay={i * 0.9} /></span>)}
-          <span className="art-bomb"><Bomb heat={1} size="100%" /></span>
+      <main className="panel home-panel" ref={panel}>
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'play'} onClick={() => setTab('play')}><Icon name="play" /> العب</button>
+          <button role="tab" aria-selected={tab === 'rooms'} onClick={() => setTab('rooms')}><Icon name="globe" /> الغرف العامة {!!rooms?.length && <b className="badge">{rooms.length}</b>}</button>
         </div>
-      </section>
-      <main className="home-main">
-        <header className="home-head"><Logo width="min(300px, 72vw)" /><p className="tagline">سؤال واحد وقنبلة تنتقل بينكم. أجب قبل أن تنفجر!</p></header>
-        <ProfileEditor me={me} change={change} nameRef={nameRef} />
-        {message && <p className="error" role="alert">{message}</p>}
-        <button className="btn main big" data-testid="create-room" disabled={busy} onClick={() => enter('room:create')}>أنشئ غرفة لأصدقائك</button>
-        <form className="join" onSubmit={join}>
-          <input data-testid="join-code" dir="ltr" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="ABCD" aria-label="رمز الغرفة" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
-          <button className="btn" data-testid="join-submit" disabled={busy}>ادخل بالرمز</button>
-        </form>
-        <button className="btn quiet" data-testid="quick-play" disabled={busy} onClick={() => enter('room:quick')}>العب الآن مع لاعبين آخرين</button>
-        <section className="rooms">
-          <h2>غرف عامة مفتوحة</h2>
-          {!rooms?.length ? <p className="muted">{rooms ? 'لا توجد غرف عامة الآن. أنشئ غرفة وشارك رابطها.' : 'جارٍ البحث…'}</p> : (
-            <ul>{rooms.map((r) => (
-              <li key={r.code}><Character id={r.hostAvatar} size={40} still /><span className="room-info"><b><bdi>غرفة {r.host}</bdi></b><small>{r.players} من {r.max} لاعبين{r.phase === 'lobby' ? '' : '، المباراة جارية'}</small></span>
-                <button className="btn small" disabled={busy} onClick={() => enter('room:join', { code: r.code })}>{r.phase === 'lobby' ? 'انضم' : 'شاهد'}</button></li>))}</ul>)}
-        </section>
+        {tab === 'play' ? <div className="stack">
+          <ProfileEditor me={me} change={change} nameRef={nameRef} />
+          {message && <p className="error" role="alert"><Icon name="cross" />{message}</p>}
+          <button className="btn main big" data-testid="create-room" disabled={busy} onClick={() => enter('room:create')}>أنشئ غرفة</button>
+          <form className="join" onSubmit={join}>
+            <input data-testid="join-code" dir="ltr" className="code-in" value={code} onChange={(e) => setCode(cleanCode(e.target.value))} placeholder="CODE" aria-label="رمز الغرفة" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
+            <button className="btn" data-testid="join-submit" disabled={busy}>ادخل بالرمز</button>
+          </form>
+          <button className="btn" data-testid="quick-play" disabled={busy} onClick={() => enter('room:quick')}><Icon name="bolt" /> مباراة سريعة مع أي لاعبين</button>
+        </div> : <div className="stack">{message && <p className="error" role="alert"><Icon name="cross" />{message}</p>}<RoomList rooms={rooms} busy={busy} onJoin={(c) => { if (!me.name.trim()) setTab('play'); void enter('room:join', { code: c }); }} /></div>}
       </main>
     </div>
   );
 }
 
 export function Invite({ code }: { code: string }) {
-  const { notice } = useStore();
-  const [me, change] = useProfile();
-  const { busy, error, enter, nameRef } = useEnter(me);
+  const { notice } = useStore(), wide = useMedia('(min-width: 900px)');
+  const [me, change] = useProfile(), { busy, error, enter, nameRef } = useEnter(me);
+  const panel = useEdge(wide ? 'right' : 'bottom'), head = useEdge('top');
   return (
-    <div className="page invite">
+    <div className="home">
+      <header className="masthead" ref={head}><Logo size={wide ? 3 : 1.5} /></header>
       <div className="corner"><SoundButton /></div>
-      <form className="invite-box" onSubmit={(e) => { e.preventDefault(); void enter('room:join', { code }); }}>
-        <Logo width={210} />
-        <p className="tagline">دعوة إلى الغرفة <b dir="ltr" className="inline-code">{code}</b></p>
-        <ProfileEditor me={me} change={change} nameRef={nameRef} autoFocus={!me.name} />
-        {(error || notice) && <p className="error" role="alert">{error || notice}</p>}
-        <button className="btn main big" data-testid="join-submit" disabled={busy}>انضم إلى الغرفة</button>
-        {otherRoom() && <button type="button" className="btn quiet" onClick={goBackToRoom}>ارجع إلى غرفتك السابقة</button>}
-        <button type="button" className="link" onClick={() => { history.replaceState(null, '', '/'); set({ invite: null, notice: null }); }}>الصفحة الرئيسية</button>
+      <form className="panel home-panel" ref={panel} onSubmit={(e) => { e.preventDefault(); void enter('room:join', { code }); }}>
+        <div className="invite-head"><span>دعوة إلى الغرفة</span><b className="code" dir="ltr">{code}</b></div><hr />
+        <div className="stack">
+          <ProfileEditor me={me} change={change} nameRef={nameRef} autoFocus={!me.name} />
+          {(error || notice) && <p className="error" role="alert"><Icon name="cross" />{error || notice}</p>}
+          <button className="btn main big" data-testid="join-submit" disabled={busy}>انضم إلى الغرفة</button>
+          {otherRoom() && <button type="button" className="btn" onClick={goBackToRoom}>ارجع إلى غرفتك السابقة</button>}
+          <button type="button" className="link" onClick={() => { history.replaceState(null, '', '/'); set({ invite: null, notice: null }); }}>الصفحة الرئيسية</button>
+        </div>
       </form>
     </div>
   );

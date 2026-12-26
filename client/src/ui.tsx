@@ -1,61 +1,58 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { Tier } from '../../shared/content';
-import { getStore, subscribe } from './net';
+import type { AvatarId, Profile } from '../../shared/protocol';
+import { getStore, loadProfile, saveProfile, subscribe } from './net';
 import { isMuted, onMute, setMuted } from './sound';
-import { Bomb } from './bomb';
+import { Pix } from './stage/sprite';
 
 export const useStore = () => useSyncExternalStore(subscribe, getStore);
-export const TIER_COLORS = ['', '#FFFFFF', '#A6F0D8', '#8FD0FF', '#FFB0CB', '#FFC02E', '#FF9A6B'] as const;
+/** common bone, kelp, water, violet, gold, legendary coral: six hues that stay apart on navy */
+export const TIER_COLORS = ['', '#dbe7f2', '#6fe3a1', '#55c4ff', '#b996ff', '#ffcf4a', '#ff6b86'] as const;
 export const tierColor = (t: Tier) => TIER_COLORS[t];
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const AVATAR_NAMES: Record<AvatarId, string> = { crab: 'سلطعون', octopus: 'أخطبوط', seahorse: 'فرس البحر', jelly: 'قنديل البحر', turtle: 'سلحفاة', manta: 'شيطان البحر', nautilus: 'نوتيلوس', eel: 'أنقليس', lobster: 'كركند', slug: 'بزاقة البحر', hammerhead: 'قرش المطرقة', isopod: 'متماثل الأرجل' };
 
-const PATHS = {
-  close: 'M6 6l12 12M18 6L6 18', send: 'M20 12H5M11 5l-7 7l7 7', copy: 'M9 9h10v11H9zM15 9V4H5v11h4', check: 'M5 13l5 5L20 7',
-  share: 'M12 15V4M7 8l5 -5l5 5M5 13v7h14v-7', lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', unlock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 6.700 -1.400',
-  sound: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', mute: 'M4 10v4h4l5 4V6L8 10zM17 10l5 5M22 10l-5 5',
-  crown: 'M4 18h16l1 -10l-5 4l-4 -7l-4 7l-5 -4z', kick: 'M6 6l12 12M18 6L6 18', smile: 'M12 3a9 9 0 1 0 .01 0zM8.500 14q3.500 4 7 0M9 9.500v.01M15 9.500v.01', next: 'M14 6l-6 6l6 6', prev: 'M10 6l6 6l-6 6',
-  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v.01M20 20v-2M16 20h.01M18 17h.01', eye: 'M2.500 12q9.500 -13 19 0q-9.500 13 -19 0zM12 9.500a2.500 2.500 0 1 0 .01 0z', globe: 'M12 3a9 9 0 1 0 .01 0zM3 12h18M12 3q-7 9 0 18M12 3q7 9 0 18',
-} as const;
-export const Icon = ({ name, size = 22, fill }: { name: keyof typeof PATHS; size?: number; fill?: boolean }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
-);
-export const WhatsApp = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.600 15L2 22l5.200-1.400A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.200-1.200l-.3-.2-3 .8.800-2.900-.2-.3A8 8 0 1 1 12 20zm4.500-6c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.100-.6.800-.8 1-.3.200-.5.100a6.600 6.600 0 0 1-3.300-2.900c-.2-.4.200-.4.700-1.300a.5.500 0 0 0 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300 3 3 0 0 0-.9 2.200 5.200 5.200 0 0 0 1.100 2.700 11.800 11.800 0 0 0 4.500 4c1.700.7 2.300.8 3.200.6a2.700 2.700 0 0 0 1.800-1.200 2.200 2.200 0 0 0 .1-1.300c0-.1-.2-.2-.5-.3z" /></svg>;
+/** One profile for the whole page, so the world shows the creature and name being chosen. */
+let profile = loadProfile(); const watchers = new Set<() => void>();
+export function useProfile() {
+  const me = useSyncExternalStore((f) => { watchers.add(f); return () => { watchers.delete(f); }; }, () => profile);
+  return [me, (p: Partial<Profile>) => { profile = { ...profile, ...p }; saveProfile(profile); watchers.forEach((f) => f()); }] as const;
+}
 
-const HEART = 'M12 21C5 15.500 1.500 12 1.500 7.500A5.500 5.500 0 0 1 12 5a5.500 5.500 0 0 1 10.500 2.500C22.500 12 19 15.500 12 21z';
-/** Full hearts plus the next one filling up with rare answers. */
-export function Hearts({ hearts, progress, size = 10, showNext = true }: { hearts: number; progress: number; size?: number; showNext?: boolean }) {
+export const Icon = ({ name, size = 1, play, className }: { name: string; size?: number; play?: boolean; className?: string }) => <Pix anim={`icon/${name}`} scale={size} play={play} className={className} />;
+export function IconButton({ icon, label, onClick, tone = '', ...rest }: { icon: string; label: string; onClick?: () => void; tone?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className={`ib ${tone}`} aria-label={label} data-tip={label} onClick={onClick} {...rest}><Icon name={icon} size={1.5} /></button>;
+}
+
+/** The next heart: an empty shell that fills with gold from the bottom, one art pixel row at a time. */
+export function HeartGauge({ progress, small, size = 1 }: { progress: number; small?: boolean; size?: number }) {
+  const s = small ? '_s' : '', art = small ? 9 : 16, first = small ? 0 : 1, rows = small ? 9 : 13, lit = Math.round((Math.max(0, Math.min(100, progress)) / 100) * rows);
+  return <span className="gauge" key={lit}><Pix anim={`icon/heart${s}_empty`} scale={size} /><span className="gauge-fill" style={{ clipPath: `inset(${((first + rows - lit) / art) * 100}% 0 0 0)` }}><Pix anim={`icon/heart${s}_gold`} scale={size} /></span></span>;
+}
+/** Beating hearts that crack when lost and refill in gold when earned. */
+export function Hearts({ hearts, progress, small, size = 1, showNext = true, compact }: { hearts: number; progress: number; small?: boolean; size?: number; showNext?: boolean; compact?: boolean }) {
+  const before = useRef(hearts), [change, setChange] = useState<{ kind: 'break' | 'refill'; at: number } | null>(null), s = small ? '_s' : '';
+  useEffect(() => { const was = before.current; before.current = hearts; if (was === hearts) return; setChange({ kind: hearts < was ? 'break' : 'refill', at: hearts < was ? hearts : hearts - 1 }); const t = setTimeout(() => setChange(null), 900); return () => clearTimeout(t); }, [hearts]);
+  const slots = Math.max(hearts, change?.kind === 'break' ? change.at + 1 : 0), show = compact ? Math.min(1, slots) : slots;
   return (
-    <span className="hearts" role="img" aria-label={`${hearts} قلوب`} style={{ gap: Math.max(1, size * 0.1) }}>
-      {Array.from({ length: hearts }, (_, i) => <svg key={i} viewBox="0 0 24 24" width={size} height={size}><path d={HEART} fill="#FF5A47" /></svg>)}
-      {showNext && <HeartGauge progress={progress} size={size} />}
+    <span className="hearts" role="img" aria-label={hearts === 1 ? 'قلب واحد' : hearts === 2 ? 'قلبان' : `${hearts} قلوب`}>
+      {compact && hearts > 1 && <b className="num">{hearts}</b>}
+      {Array.from({ length: show }, (_, i) => { const hit = change && (compact || change.at === i); return <span className="heart" key={i}>{hit ? <span className="heart-fx"><Pix key={change.kind} anim={`icon/heart${s}_${change.kind}`} scale={size} /></span> : null}<Pix anim={`icon/heart${s}`} scale={size} className={hit && !compact ? 'gone' : ''} play={hearts === 1 || i === hearts - 1} /></span>; })}
+      {showNext && <HeartGauge progress={progress} small={small} size={size} />}
     </span>
   );
 }
-export function HeartGauge({ progress, size }: { progress: number; size: number }) {
-  const top = 21 - (Math.max(0, Math.min(100, progress)) / 100) * 18.500;
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} className="gauge">
-      <path d={HEART} fill="#7A6689" />
-      <path d={HEART} fill="#FFC02E" style={{ clipPath: `inset(${(top / 24) * 100}% 0 0 0)`, transition: 'clip-path .6s' }} />
-    </svg>
-  );
-}
-export function Logo({ width = 280, bomb = true }: { width?: number | string; bomb?: boolean }) {
-  return (
-    <h1 className="logo" style={{ width }} aria-label="فتيل">
-      <svg viewBox="0 0 400 190" aria-hidden="true"><text x="262" y="138" textAnchor="middle" direction="rtl" className="logo-word">فتيل</text></svg>
-      {bomb && <span className="logo-bomb"><Bomb heat={0} size="100%" /></span>}
-    </h1>
-  );
+export function Logo({ size = 3 }: { size?: number }) {
+  return <h1 className="logo" aria-label="فتيل"><Pix anim="logo/word" scale={size} /><span className="logo-spark"><Pix anim="logo/spark" scale={size} /></span></h1>;
 }
 export function SoundButton() {
   const m = useSyncExternalStore(onMute, isMuted);
-  return <button className="icon-btn" onClick={() => setMuted(!m)} aria-pressed={m} aria-label={m ? 'تشغيل الصوت' : 'كتم الصوت'}><Icon name={m ? 'mute' : 'sound'} /></button>;
+  return <IconButton icon={m ? 'mute' : 'sound'} label={m ? 'تشغيل الصوت' : 'كتم الصوت'} aria-pressed={m} onClick={() => setMuted(!m)} onPointerDown={(e) => e.preventDefault()} />;
 }
 export function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { const last = document.activeElement as HTMLElement | null; ref.current?.querySelector<HTMLElement>('button')?.focus(); const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => { removeEventListener('keydown', k); last?.focus?.({ preventScroll: true }); }; }, [onClose]);
-  return <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}><div className="dialog" role="dialog" aria-modal="true" aria-label={title} ref={ref}><h2>{title}</h2>{children}</div></div>;
+  useEffect(() => { const last = document.activeElement as HTMLElement | null; ref.current?.querySelector<HTMLElement>('.dialog-body button')?.focus(); const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => { removeEventListener('keydown', k); last?.focus?.({ preventScroll: true }); }; }, [onClose]);
+  return <div className="veil" onClick={(e) => e.target === e.currentTarget && onClose()}><div className="panel dialog" role="dialog" aria-modal="true" aria-label={title} ref={ref}><h2>{title}</h2><hr /><div className="dialog-body">{children}</div></div></div>;
 }
 export function useCountdown(until: number | null) {
   const [, tick] = useState(0);
@@ -71,8 +68,33 @@ export function useViewport() {
     return () => { vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); removeEventListener('resize', fit); removeEventListener('orientationchange', fit); };
   }, []);
 }
+export function useMedia(q: string) {
+  return useSyncExternalStore((f) => { const m = matchMedia(q); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia(q).matches);
+}
 export async function copyText(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* old browser or no permission */ }
   const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
   const ok = document.execCommand('copy'); t.remove(); return ok;
+}
+
+/** Interface that covers an edge of the world registers here; the stage keeps its creatures out from under it. */
+export type Edge = 'top' | 'bottom' | 'left' | 'right';
+const edges = new Map<HTMLElement, Edge>(), edgeSubs = new Set<() => void>(), shout = () => edgeSubs.forEach((f) => f());
+const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(shout);
+export const onEdges = (f: () => void) => { edgeSubs.add(f); return () => { edgeSubs.delete(f); }; };
+export function measureEdges(host: HTMLElement) {
+  const h = host.getBoundingClientRect(), s = { top: 0, bottom: 0, left: 0, right: 0 };
+  edges.forEach((edge, el) => {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+    s[edge] = Math.max(s[edge], edge === 'top' ? r.bottom - h.top : edge === 'bottom' ? h.bottom - r.top : edge === 'left' ? r.right - h.left : h.right - r.left);
+  });
+  return s;
+}
+/** Which edge an element covers can depend on the screen shape; null means none. */
+export function useEdge(edge: Edge | null) {
+  const last = useRef<HTMLElement | null>(null);
+  return useCallback((el: HTMLElement | null) => {
+    if (last.current) { edges.delete(last.current); watch?.unobserve(last.current); }
+    last.current = el; if (el && edge) { edges.set(el, edge); watch?.observe(el); } shout();
+  }, [edge]);
 }
