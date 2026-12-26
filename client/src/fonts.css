@@ -1,7 +1,7 @@
 /* Arabic: static cuts of Handjet on a 17-cell grid. Latin, digits and codes: Departure Mono on an 11-cell grid, scaled so 34px text lands on 33px. */
-@font-face { font-family: 'Fateel Pixel'; font-weight: 400; font-display: swap; src: url(./fonts/fateel-arabic-regular.woff2) format('woff2'); unicode-range: U+20, U+600-6FF, U+750-77F, U+200C-200E, U+FB50-FDFF, U+FE80-FEFC; }
-@font-face { font-family: 'Fateel Pixel'; font-weight: 700; font-display: swap; src: url(./fonts/fateel-arabic-bold.woff2) format('woff2'); unicode-range: U+20, U+600-6FF, U+750-77F, U+200C-200E, U+FB50-FDFF, U+FE80-FEFC; }
-@font-face { font-family: 'Fateel Pixel'; font-weight: 400; font-display: swap; src: url(./fonts/fateel-latin-regular.woff2) format('woff2'); unicode-range: U+21-22, U+28-29, U+2D-2E, U+3A, U+AB, U+BB, U+2026; }
-@font-face { font-family: 'Fateel Pixel'; font-weight: 700; font-display: swap; src: url(./fonts/fateel-latin-bold.woff2) format('woff2'); unicode-range: U+21-22, U+28-29, U+2D-2E, U+3A, U+AB, U+BB, U+2026; }
-@font-face { font-family: 'Departure Fit'; font-display: swap; size-adjust: 97.06%; src: url(@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2) format('woff2'); }
-@font-face { font-family: 'Departure Mono'; font-display: swap; src: url(@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Fateel Pixel'; font-weight: 400; font-display: block; src: url(./fonts/fateel-arabic-regular.woff2) format('woff2'); unicode-range: U+20, U+600-6FF, U+750-77F, U+200C-200E, U+FB50-FDFF, U+FE80-FEFC; }
+@font-face { font-family: 'Fateel Pixel'; font-weight: 700; font-display: block; src: url(./fonts/fateel-arabic-bold.woff2) format('woff2'); unicode-range: U+20, U+600-6FF, U+750-77F, U+200C-200E, U+FB50-FDFF, U+FE80-FEFC; }
+@font-face { font-family: 'Fateel Pixel'; font-weight: 400; font-display: block; src: url(./fonts/fateel-latin-regular.woff2) format('woff2'); unicode-range: U+21-22, U+28-29, U+2D-2E, U+3A, U+AB, U+BB, U+2026; }
+@font-face { font-family: 'Fateel Pixel'; font-weight: 700; font-display: block; src: url(./fonts/fateel-latin-bold.woff2) format('woff2'); unicode-range: U+21-22, U+28-29, U+2D-2E, U+3A, U+AB, U+BB, U+2026; }
+@font-face { font-family: 'Departure Fit'; font-display: block; size-adjust: 97.06%; src: url(@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Departure Mono'; font-display: block; src: url(@fontsource/departure-mono/files/departure-mono-latin-400-normal.woff2) format('woff2'); }

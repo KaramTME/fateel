@@ -62,7 +62,8 @@ export function World() {
     let queued = 0; const later = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => { measure(); fallback(); }); };
     const stopEdges = onEdges(later), ro = new ResizeObserver(later); ro.observe(H); later();
     const canvas = H.querySelector<HTMLDivElement>('.world-canvas')!, load = engine['./stage/index.ts'];
-    void (load ? load().then((m) => m.createStage(canvas)) : Promise.reject(new Error('no stage'))).then((s) => {
+    // the site forbids compiling code at run time (CSP); this Pixi add-on replaces the parts that would
+    void (load ? import('pixi.js/unsafe-eval').then(load).then((m) => m.createStage(canvas)) : Promise.reject(new Error('no stage'))).then((s) => {
       if (off) { s.destroy(); return; }
       stage.current = s; s.onLayout((list) => { seats.current = list; place(); }); s.set(latest.current); setPlain(false);
     }).catch(() => { if (!off) { setPlain(true); fallback(); } });
