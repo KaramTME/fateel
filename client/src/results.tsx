@@ -41,8 +41,8 @@ export function ResultsScreen({ room, results: r }: { room: RoomState; results: 
     </div>
   </footer>;
   return (
-    <div className="results" data-testid="results">
-      <header className="topbar" ref={head}>
+    <div className="results">
+      <header className="topbar" data-testid="results" ref={head}>
         <IconButton icon="exit" label="غادر الغرفة" onClick={() => setLeaving(true)} />
         <div className="victory"><small><Icon name="trophy" /> {winner ? (won ? 'آخر من بقي' : 'الفائز') : 'انتهت المباراة'}</small><h1>{won ? 'فزت!' : winner ? <bdi>{winner.name}</bdi> : 'بلا فائز'}</h1></div>
         <SoundButton />

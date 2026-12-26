@@ -95,7 +95,9 @@ const start = async (h: Player) => { await h.id('start-game').click(); await h.w
 
 /** Shortens a ten-player match: the host turns hearts down to one in the lobby settings. */
 async function oneHeart(h: Player) {
-  const less = h.page.getByRole('button', { name: /القلوب لكل لاعب.*أقل/ });
+  const tab = h.page.getByRole('tab', { name: 'الإعدادات' });
+  if (await tab.count()) await tab.click(); // phones keep the settings in a tab
+  const less = h.page.getByRole('button', { name: /القلوب.*أقل/ });
   for (let i = 0; i < 4 && h.state!.settings.hearts > 1; i++) { await less.click(); await sleep(400); }
   assert(h.state!.settings.hearts === 1, 'the host can change hearts');
 }
