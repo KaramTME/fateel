@@ -11,7 +11,6 @@ def rotm(rx=0,ry=0,rz=0):
     cx,sx,cy,sy,cz,sz=math.cos(rx),math.sin(rx),math.cos(ry),math.sin(ry),math.cos(rz),math.sin(rz)
     return (np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])@np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]]))
 INK=hx('#070a1e')
-BAY=(np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],np.float32)+.5)/16-.5 # ordered dither, centred on 0
 class Mat:
     def __init__(s,r,spec=.0,emi=0.,pat=None,soft=0.,lift=0.,rim=.35): s.r=ramp(r) if isinstance(r,str) else r; s.spec,s.emi,s.pat,s.soft,s.lift,s.rim=spec,emi,pat,soft,lift,rim
 class Model:
