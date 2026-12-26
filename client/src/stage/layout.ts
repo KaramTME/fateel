@@ -43,8 +43,8 @@ export function computeLayout(state: Pick<StageState, 'mode' | 'players' | 'safe
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, RX = Math.max(0, (x1 - x0) / 2), RY = Math.max(0, (y1 - y0) / 2), short = Math.max(0, x0 - x1) * 40 + Math.max(0, y0 - y1) * 40;
     if (results) {
       const up = b.up + 38, wi = Math.max(0, state.players.findIndex((p) => p.id === state.winner)), m = n - 1;
-      for (const per of [m, Math.ceil(m / 2), Math.ceil(m / 3), Math.ceil(m / 4)].filter((v, i, a) => v > 0 && a.indexOf(v) === i).concat(m ? [] : [0])) {
-        const rows = per ? Math.ceil(m / per) : 0, flank = rows === 1 && m > 0, rowH = b.up + b.down + label, pts: [number, number][] = [];
+      for (const per of [m, Math.ceil(m / 2), Math.ceil(m / 3), Math.ceil(m / 4)].filter((v, i, a) => v > 0 && a.indexOf(v) === i).concat(m ? [] : [0])) for (const beside of m > 0 && Math.ceil(m / per) === 1 ? [true, false] : [false]) {
+        const flank = beside, rowH = b.up + b.down + label, pts: [number, number][] = [];
         const wy = flank || !m ? cy + (m ? -4 : 20) : y0 + 38, rest: [number, number][] = [];
         if (flank) for (let i = 0; i < m; i++) { const side = i % 2 ? 1 : -1, r = Math.floor(i / 2) + 1; rest.push([cx + side * r * b.hw * 2.12, wy + 6 + r * r * 2.2]); }
         else for (let i = 0; i < m; i++) { const r = Math.floor(i / per), c = Math.min(per, m - r * per); rest.push([cx + ((i % per) - (c - 1) / 2) * b.hw * 2.04, wy + (r + 1) * rowH]); }
