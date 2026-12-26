@@ -59,7 +59,9 @@ export function computeLayout(state: Pick<StageState, 'mode' | 'players' | 'safe
     }
     const me = Math.max(0, state.players.findIndex((p) => p.me)), wantY = Math.min(RY, (b.up + b.down + label) * (0.6 + 0.13 * n)), wantX = Math.min(RX, b.hw * (2.1 + 0.5 * n), n < 3 ? RX : wantY * 2.9);
     for (const e of [2, 2.5, 3.2, 5, 9]) for (const [rx, ry] of [[wantX, wantY], [RX, wantY], [RX, RY]]) {
-      const yOff = (RY - ry) * 0.25, q = n === 1 ? [[0, 0] as [number, number]] : spread(n, rx, ry, e), p = state.players.length ? state.players.map((_, i) => { const v = q[(i - me + n) % n]; return [cx + v[0], cy + yOff + v[1]] as [number, number]; }) : [];
+      const yOff = (RY - ry) * 0.25, q: [number, number][] = n === 1 ? [[0, 0]]
+        : n === 2 && RX > RY * 1.15 ? [[-Math.min(RX, b.hw * 3), Math.min(RY, b.up * 0.42)], [Math.min(RX, b.hw * 3), -Math.min(RY, b.up * 0.42)]] // a duel across the ring, room between for the throw
+        : n === 3 ? [[0, ry], [-Math.min(RX, b.hw * 3.1), -ry * 0.55], [Math.min(RX, b.hw * 3.1), -ry * 0.55]] : spread(n, rx, ry, e), p = state.players.length ? state.players.map((_, i) => { const v = q[(i - me + n) % n]; return [cx + v[0], cy + yOff + v[1]] as [number, number]; }) : [];
       const cost = short + clash(p, bx, label) + (sink ? 1 : 0);
       const felt = cost + (cost < 2 ? 0 : (ks[0] - k) / dpr * 420); // a slight overlap beats tiny creatures
       if (!best || felt < best.cost - 0.5) best = { cost: felt, k, b, big, p, sink, rx, ry, cx, cy: cy + yOff };

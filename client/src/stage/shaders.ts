@@ -19,7 +19,7 @@ float caustic(vec2 g){ float t=uRes.w; vec2 a=g*vec2(.0052,.0058)+vec2(t*.0105,t
 float dapple(vec2 g){ float t=uRes.w; return texture(uCaus,g*.00063+vec2(t*.0016,-t*.0011),3.).r; }
 vec3 lights(vec3 p, vec3 n, float wrap){ vec3 s=vec3(0); for(int i=0;i<4;i++){ if(uLC[i].a<=.001) continue; vec3 L=uLP[i].xyz-p; float d=length(L); float a=max(0.,1.-d/uLP[i].w); a=a*a*(1.+1.6*a);
   s+=uLC[i].rgb*uLC[i].a*a*max(0.,(dot(n,L/max(d,.01))+wrap)/(1.+wrap)); } return s; }
-float wave(vec2 p){ float d=abs(length((p-uWave.xy)*vec2(1.,1.45))-uWave.z); return uWave.w*exp(-d*d/900.); }
+float wave(vec2 p){ float d=abs(length((p-uWave.xy)*vec2(1.,1.45))-uWave.z); return uWave.w*exp(-d*d/(700.+uWave.w*900.)); }
 vec3 lift(vec3 c){ float m=max(c.r,max(c.g,c.b)); return c/(m+.16); }
 // warm light on blue silt would turn grey: let most of it bounce off brightness alone
 vec3 bounce(vec3 c, float keep){ float m=dot(c,vec3(.25,.5,.25)); return mix(vec3(m/(m+.13))*1.02,lift(c),keep); }

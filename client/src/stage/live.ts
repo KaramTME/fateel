@@ -22,7 +22,7 @@ export async function createLive(host: HTMLElement, plain = false): Promise<Live
     raf = 0; if (dead || document.hidden) return; if (paint instanceof Paint2d && ++skip % 3) { raf = requestAnimationFrame(frame); return; } // 20 fps is plenty without light
     const ms = last ? now - last : 16; last = now;
     // hold the frame rate: give up bloom first, then screen texture and resolution
-    if (ms < 250 && !(paint instanceof Paint2d)) { avg += (ms - avg) * 0.05; if (avg > 23) { if (++slow > 70 && engine.quality > 0) { engine.quality--; slow = 0; avg = 16; fit(true); } } else slow = 0; }
+    if (!(paint instanceof Paint2d)) { avg += (Math.min(ms, 120) - avg) * 0.1; if (avg > 23) { slow += Math.min(ms, 500); if (slow > 1500 && engine.quality > 0) { engine.quality--; slow = 0; avg = 16; fit(true); } } else slow = 0; }
     let dt = Math.min(0.1, ms / 1000); while (dt > 0) { engine.step(Math.min(dt, 1 / 30)); dt -= 1 / 30; } engine.draw(); if (run) raf = requestAnimationFrame(frame);
   };
   const wake = () => { if (!raf && run && !dead && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };

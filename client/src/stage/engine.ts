@@ -109,7 +109,7 @@ export class Engine {
     for (const [dx, dy] of cands) {
       const x = s.x + dx, y = head + dy, dc = Math.hypot(x - L.cx, (y - L.cy) * 1.2), d0 = Math.hypot(s.x - L.cx, (head - L.cy) * 1.2); let c = (dc - d0) * 1.5 + (dc > d0 ? 40 : 0);
       const r = 32; c += Math.max(0, r - x) * 22 + Math.max(0, x + r - L.W) * 22 + Math.max(0, this.state!.safe.top / L.P + r - 6 - y) * 7 + Math.max(0, y + r - (L.H - this.state!.safe.bottom / L.P)) * 7;
-      for (const q of L.seats) { const t = topOf(q), ox = Math.min(x + r, q.x + 27) - Math.max(x - r, q.x - 27), oy = Math.min(y + r, t) - Math.max(y - r, t - 58), lx = Math.min(x + r, q.x + 40) - Math.max(x - r, q.x - 40), ly = Math.min(y + r, baseOf(q) + L.label) - Math.max(y - r, baseOf(q)); if (ox > 0 && oy > 0) c += ox * oy * (q === s ? 0.3 : 0.26); if (lx > 0 && ly > 0) c += lx * ly * 0.16; }
+      for (const q of L.seats) { const t = topOf(q), ox = Math.min(x + r, q.x + 27) - Math.max(x - r, q.x - 27), oy = Math.min(y + r, t) - Math.max(y - r, t - 58), lx = Math.min(x + r, q.x + 40) - Math.max(x - r, q.x - 40), ly = Math.min(y + r, baseOf(q) + L.label) - Math.max(y - r, baseOf(q)); if (ox > 0 && oy > 0) c += ox * oy * (q === s ? 1.1 : 0.5); if (lx > 0 && ly > 0) c += lx * ly * 0.45; }
       if (c < best) { best = c; bx = x; by = y; }
     }
     const ground = s.y + 3; return [Math.round(bx), ground, Math.round(ground - by), bx < s.x];
@@ -143,7 +143,7 @@ export class Engine {
         const w = this.wick, a = this.at(f.from); w.tier = f.tier; const T = TIER[f.tier]; if (a) a.a.cheer = 1;
         if (a) this.burst('bit/bubble', a.x, a.y, a.y - a.top + 34, 5 + f.tier, 40, { g: -34, max: 0.9 });
         if (a && f.tier >= 2) { this.burst(T.bit, a.x, a.y, a.y - a.top + 40, 6 + f.tier * 4, 50 + f.tier * 12, { g: 10, max: this.R(0.7, 1.4) }); this.glow = { x: a.x, y: a.y, z: 60, a: 0.35 + f.tier * 0.16, c: T.c }; }
-        if (a && f.tier >= 4 && !calm) { this.wave = { x: a.x, y: a.y, r: 0, a: [0, 0, 0, 0, 0.45, 0.8, 1.5][f.tier], c: T.c, v: f.tier === 6 ? 330 : 240 }; }
+        if (a && f.tier >= 4 && !calm) { this.wave = { x: a.x, y: a.y, r: 0, a: [0, 0, 0, 0, 0.95, 1.5, 2.4][f.tier], c: T.c, v: f.tier === 6 ? 330 : 240 }; }
         if (f.tier === 6 && !calm) { this.shock = { x: a?.x ?? L.cx, y: a?.y ?? L.cy, r: 0, a: 0.5 }; for (let i = 0; i < 70; i++) this.after(this.R(0.1, 1.6), () => this.bit(this.rnd() < 0.5 ? 'bit/gold' : 'bit/glint', this.R(0, L.W), this.R(L.hor + 10, L.H), 0, { vz: this.R(14, 40), wob: 1, max: this.R(0.9, 2) })); }
         const land = this.at(f.to); if (land) this.after(0.45, () => { for (const o of this.actors.values()) if (o.p.id !== f.to && o.p.id !== f.from && Math.hypot(o.x - land.x, o.y - land.y) < 130) o.flinch = 1; });
       } else if (f.t === 'boom') {
