@@ -55,7 +55,7 @@ export const saveProfile = (p: Profile) => { try { localStorage.setItem('fateel.
 let sock: Sock | null = null;
 export function connect() {
   if (sock) return;
-  sock = io({ auth: { uid: uid() }, transports: ['websocket', 'polling'], reconnectionDelay: 400, reconnectionDelayMax: 3000, timeout: 8000 }) as Sock;
+  sock = io({ auth: { uid: uid() }, transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelay: 400, reconnectionDelayMax: 3000, timeout: 5000 }) as Sock;
   sock.on('connect', () => {
     sock!.timeout(6000).emit('room:resume', (err: Error | null, r?: Ack<{ code: string | null }>) => {
       if (err || !r || !r.ok) { set({ link: 'online' }); return; }

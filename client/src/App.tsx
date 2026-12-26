@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { connect, takeOver } from './net';
 import { Logo, useStore, useViewport } from './ui';
 import { Bomb } from './bomb';
@@ -11,12 +11,15 @@ export default function App({ live = true }: { live?: boolean }) {
   useViewport();
   useEffect(() => { if (live) connect(); }, [live]);
   const { link, room, closed, invite } = useStore();
+  // Never hold people on the logo: after a moment show the page and let the connection finish behind it.
+  const [patient, setPatient] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setPatient(false), 1500); return () => clearTimeout(t); }, []);
   const heat = room && room.phase === 'play' ? room.heat : room?.phase === 'boom' ? 3 : 0;
   useEffect(() => { document.documentElement.dataset.heat = String(heat); }, [heat]);
 
   let screen;
   if (closed === 'replaced') screen = <Closed title="اللعبة مفتوحة في نافذة أخرى" text="يمكنك متابعة اللعب من هنا، وستتوقف النافذة الأخرى." action="تابع من هنا" onClick={takeOver} />;
-  else if (link === 'booting' && !room) screen = <div className="page mid"><Logo width={260} /></div>;
+  else if (link === 'booting' && !room && patient) screen = <div className="page mid"><Logo width={260} /></div>;
   else if (room?.phase === 'lobby') screen = <Lobby room={room} />;
   else if (room?.phase === 'results' && room.results) screen = <ResultsScreen room={room} results={room.results} />;
   else if (room) screen = <Game room={room} />;
