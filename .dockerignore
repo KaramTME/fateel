@@ -1,0 +1,11 @@
+.git
+.github
+.cache
+node_modules
+dist
+knowledge/build
+tests
+*.log
+.env
+.env.*
+!.env.example

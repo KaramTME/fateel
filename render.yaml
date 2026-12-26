@@ -1,0 +1,20 @@
+# Render Blueprint: New > Blueprint > pick this repository.
+# Free plan: no card needed. It sleeps after 15 quiet minutes and takes about a minute to wake up.
+services:
+  - type: web
+    name: fateel
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    # Rooms live in this process's memory, so there must be exactly one instance.
+    numInstances: 1
+    envVars:
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # Optional. Without them the game runs on its bundled questions and keeps no statistics.
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false

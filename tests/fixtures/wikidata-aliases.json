@@ -1,0 +1,5 @@
+{ "head": { "vars": ["item", "alias"] }, "results": { "bindings": [
+  { "item": { "type": "uri", "value": "http://www.wikidata.org/entity/Q25188" }, "alias": { "xml:lang": "ar", "type": "literal", "value": "إنسِبشن" } },
+  { "item": { "type": "uri", "value": "http://www.wikidata.org/entity/Q25188" }, "alias": { "xml:lang": "ar", "type": "literal", "value": "استهلال" } },
+  { "item": { "type": "uri", "value": "http://www.wikidata.org/entity/Q777" }, "alias": { "xml:lang": "ar", "type": "literal", "value": "لا علاقة له" } }
+] } }
