@@ -118,13 +118,13 @@ def kelp():
         put(f'kelp/{i}', s.draw(W, H, W / 2, H - 12), W // 2, H - 12)
 def far():
     # three walls of spires, painted flat: the farther, the paler; only a lit cap and one shaded flank each
-    F = [('123a72', '164380', '1c4f8f'), ('0c2a5a', '0f3266', '164077'), ('07193c', '0a2149', '123260')]
+    F = [('0f3468', '123a70', '16437b'), ('0b2653', '0d2b5a', '113467'), ('07193c', '0a2149', '123260')]
     for i in range(3):
         r = random.Random(70 + i); W = 960; H = [118, 92, 58][i]; o = np.zeros((H, W, 4), np.uint8); top = np.full(W, H); c = [hx(q)[0] for q in F[i]]; x = -20.; g = 0; peak = 0
         while x < W:
             if g <= 0: g = r.randint(3, 8); e = abs(x - 480) / 480; peak = [.42, .30, .16][i] + e ** 1.3 * [.5, .62, .75][i] * r.uniform(.55, 1.1) + r.uniform(-.06, .2); mid = g / 2; full = g; 
             if r.random() < .12: x += r.uniform(6, 30) * (1 + i * .4); g = 0; continue
-            w = r.uniform(3.5, 8) * [1, 1.25, 1.5][i]; u = (full - g) / full; g -= .42; env = math.sin(min(1, u * 1.15 + .12) * math.pi) ** .55; h = max(3, min(H - 3, H * peak * env * r.uniform(.86, 1.04))); x0, x1 = int(max(0, x)), int(min(W, x + w)); sl = r.uniform(-.3, .3)
+            w = r.choice([3, 4, 5, 6, 8, 11]) * [1, 1.25, 1.5][i]; u = (full - g) / full; g -= .42; env = math.sin(min(1, u * 1.15 + .12) * math.pi) ** .55; h = max(3, min(H - 3, H * peak * env * r.uniform(.74, 1.05))); x0, x1 = int(max(0, x)), int(min(W, x + w)); sl = r.uniform(-.9, .9)
             for X in range(x0, x1):
                 y = int(H - h + (X - x) * sl); y = max(1, min(H - 1, y))
                 if y < top[X]: top[X] = y

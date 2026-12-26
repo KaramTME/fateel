@@ -36,7 +36,7 @@ export class Engine {
   private relayout(cut: boolean) {
     const s = this.state!, o = this.L, L = computeLayout(s, this.w, this.h, this.dpr); this.L = L;
     const size = !o || o.W !== L.W || o.H !== L.H || o.k !== L.k; cut = size || (cut && !!o);
-    const area = L.W * L.H * L.k * L.k, cap = this.quality === 2 ? 4.2e6 : this.quality === 1 ? 1.6e6 : 1; let k = L.k; while (k > 1 && area * (k / L.k) ** 2 > cap) k--;
+    const area = L.W * L.H * L.k * L.k, cap = this.quality === 2 ? 4.2e6 : this.quality === 1 ? 1.6e6 : 1; let k = L.k; if (k >= 6 && k % 2 === 0) k /= 2; while (k > 1 && area * (k / L.k) ** 2 > cap) k--;
     if (cut) { this.gpu.size(L.W, L.H, k, !!o); this.dissolve = o && !s.reducedMotion ? 1 : 0; const c = this.gpu.r.canvas as HTMLCanvasElement; c.style.cssText = `display:block;position:absolute;left:0;top:0;width:${L.W * L.P}px;height:${L.H * L.P}px;image-rendering:pixelated`; }
     const keep = new Set<string>(); 
     L.seats.forEach((seat, i) => {
@@ -201,6 +201,7 @@ export class Engine {
     const wh = this.whale; wh.t += dt; if (wh.t > 52) { wh.t = -30; wh.dir *= -1; } const ry = this.ray; ry.t += dt; if (ry.t > 40) { ry.t = -26; ry.dir *= -1; ry.y = this.rnd(); }
   }
   private mood(a: Actor): CreatureMood { const p = a.p; if (!p.alive) return 'out'; if (p.mood !== 'idle' && p.mood !== 'typing') return p.mood; if (a.flinch > 0.45) return 'scared'; if (a.cheer > 0.3) return 'happy'; return p.mood; }
+  private pose() { const w = this.wick, fly = w.t < 1 && !!w.hop && w.wait <= 0, want = fly ? 'wick/leap' : ['wick/calm', 'wick/uneasy', 'wick/tense', 'wick/critical'][Math.round(this.heat)]; if (want !== w.anim) { w.anim = want; w.t0 = this.time; } return fly; }
   private moveWick(dt: number) {
     const w = this.wick, s = this.state!, t = this.time; const level = Math.round(this.heat); if (!w.seen) return;
     w.squash = Math.max(0, w.squash - dt * 4); w.rise = Math.min(1, w.rise + dt * 1.6);
@@ -212,7 +213,7 @@ export class Engine {
       if (w.t >= 1 && w.hop) { w.squash = 1; w.hop = 0; const g = this.at(w.at ?? ''); if (g) { this.silt(g.x, g.top + 8, 7); g.a.flinch = Math.max(g.a.flinch, 0.5); } if (w.tier >= 3 && g) this.burst(TIER[w.tier].bit, w.x, w.y, w.z, w.tier * 3, 60, { max: 0.9 }); w.tier = 0; }
     }
     if (!s.reducedMotion && this.rnd() < dt * (1 + level * level * 3.4)) this.bit(level >= 2 && this.rnd() < 0.6 ? 'bit/ember' : 'bit/bubble', w.x + this.R(-16, 16), w.y, w.z + this.R(-6, 18), { vz: this.R(16, 44), wob: 1, max: this.R(0.5, 1.4), g: -10 });
-    void t;
+    this.pose(); void t;
   }
 
   /* ---------- drawing ---------- */
@@ -235,7 +236,7 @@ export class Engine {
     const name = `${a.p.avatar}/${a.anim || 'idle'}`, dim = a.dead; this.cmd(`${a.p.avatar}/idle`, 0, 0, 0) ? this.nc-- : 0;
     // a small shade pooled under the feet, drawn as a flat dithered decal
     this.cmd('bit/blob', x + 1, top + 7 + rise + sink, y, { key: y - 0.5, op: lift > 9 ? 0 : op, mode: 1, amb: 0.8, bio: 0, w: 40 - lift * 2, h: 10 - (lift >> 1) });
-    if (this.art.anims.has(`${a.p.avatar}/idle`)) this.cmd(name, x + sway, feet, y + 2, { flip: a.flip, op: op * (1 - dim * 0.42) * (hp < 1 ? clamp(hp * 4, 0, 1) : 1), desat: Math.max(a.off * 0.85, dim * 0.8), tint: dim > 0.02 ? [1 - 0.25 * dim, 1 - 0.05 * dim, 1 + 0.1 * dim] : a.off > 0.02 ? [1 - 0.3 * a.off, 1 - 0.28 * a.off, 1 - 0.2 * a.off] : WHITE, amb: 1, bio: -0.15, emis: 1 - dim * 0.8 }, t - a.t0, a.anim === 'hurt');
+    if (this.art.anims.has(`${a.p.avatar}/idle`)) this.cmd(name, x + sway, feet, y + 2, { flip: a.flip, op: op * (hp < 1 ? clamp(hp * 4, 0, 1) : 1), desat: Math.max(a.off * 0.85, dim * 0.82), tint: dim > 0.02 ? [1 - 0.52 * dim, 1 - 0.34 * dim, 1 - 0.16 * dim] : a.off > 0.02 ? [1 - 0.3 * a.off, 1 - 0.28 * a.off, 1 - 0.2 * a.off] : WHITE, amb: 1, bio: -0.15, emis: 1 - dim * 0.8 }, t - a.t0, a.anim === 'hurt');
     else this.stand(a, x + sway, feet, op);
     return sh;
   }
@@ -243,7 +244,7 @@ export class Engine {
     const w = this.wick, t = this.time, L = this.L!, lv = Math.round(this.heat);
     if (!w.seen) { // white-hot for a blink, then the fireball opens slowly
       const a = this.art.anims.get('wick/burst'), e = t - w.t0, f = e < 0.04 ? 2 : e < 0.09 ? 3 : 4 + (e - 0.09) * 10.5; if (a && this.boomAt && f < a.frames.length) { const c = this.cmd('wick/burst', w.x, w.y - w.z - Math.max(0, e) * 16, w.y + 6, { key: w.y + 6, mode: 3 }, (f + 0.01) / a.fps, true); void c; } return sh; }
-    const fly = w.t < 1 && w.hop && w.wait <= 0, want = fly ? 'wick/leap' : ['wick/calm', 'wick/uneasy', 'wick/tense', 'wick/critical'][lv]; if (want !== w.anim) { w.anim = want; w.t0 = t; }
+    const fly = this.pose(), want = w.anim;
     const hov = fly ? 0 : Math.round(Math.sin(t * (1.6 + lv * 0.9)) * 2.4), j = lv === 3 && !fly && !this.state!.reducedMotion ? Math.round((this.rnd() - 0.5) * 2.4) : 0, y = w.y - w.z + hov, x = w.x + j;
     sh = this.shadow(sh, w.x, w.y + 4, 40 - Math.min(16, w.z * 0.12), 20 - Math.min(9, w.z * 0.06), 0.42, 0.2);
     const a = this.art.anims.get(want), sq = w.wait > 0 && w.hop && w.rise >= 1 ? -0.16 : w.squash > 0 ? -0.2 * w.squash * Math.cos(w.squash * 9) : fly ? 0.16 * Math.sin(w.t * Math.PI) : 0, rs = mix(0.35, 1, ease(w.rise));

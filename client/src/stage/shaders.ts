@@ -43,7 +43,7 @@ void main(){
     float s=floorS(v); vec2 g=vec2((px.x-uRes.x*.5)/s,floorY(v)); float up=clamp((n.y+n.z)*.707,0.,1.);
     float ca=caustic(g)*up, da=smoothstep(.22,.42,dapple(g));
     float mid=1.-.30*(1.-smoothstep(.55,1.25,length((px-uSpot.xy*0.-uRing.xy)/max(uRing.zw,vec2(1.)))));
-    float amb=(.30+.34*da)*uAmb.x*mid; vec3 base=alb; 
+    float amb=(.34+.38*da)*uAmb.x*mid; vec3 base=alb*vec3(.80,.86,1.14); 
     c=base*(amb+uAmb.y*mid*ca*(.4+.95*da)); c+=lift(base)*vec3(.10,.30,.36)*uAmb.y*mid*ca*ca*(.12+.42*da);
     // contact shade and the Wick's moving shadows behind the columns
     float sh=1.; vec3 L0=uLP[0].xyz; vec2 lg=vec2(L0.x,(L0.y+L0.z)*.5); float lh=(L0.z-L0.y)*.5; vec2 q0=vec2(px.x,px.y);
@@ -111,7 +111,7 @@ void main(){
   // shafts lean with the light and break up slowly
   float t=uRes.w; float lean=px.x+px.y*.46; float b1=texture(uCaus,vec2(lean*.00135+t*.0011,.31+t*.0007),2.).r, b2=texture(uCaus,vec2(lean*.0036-t*.0016,.73),1.).r; float sh=smoothstep(.2,.5,b1)*(.45+.75*b2);
   float fall=exp(-px.y/(uRes.y*.40))*mix(.42,1.,smoothstep(.04,.24,px.y/uRes.y)); c+=vec3(.10,.27,.36)*sh*fall*uPost.x;
-  float sx=px.x-uSpot.x-(uSpot.y-px.y)*.1, cone=uSpot.z*(.35+.65*clamp(px.y/max(uSpot.y,1.),0.,1.)); c+=vec3(.30,.34,.26)*uSpot.w*(1.-smoothstep(cone*.72,cone,abs(sx)))*step(px.y,uSpot.y+uSpot.z*.5)*.55;
+  float sx=px.x-uSpot.x-(uSpot.y-px.y)*.1, cone=uSpot.z*(.35+.65*clamp(px.y/max(uSpot.y,1.),0.,1.)); float inn=uSpot.w*(1.-smoothstep(cone*.72,cone,abs(sx)))*step(px.y,uSpot.y+uSpot.z*.5); float air=1.-smoothstep(uSpot.y-120.,uSpot.y-46.,px.y); c+=c*inn*.22+vec3(.10,.19,.22)*inn*(.18+.82*air);
   vec2 u=px/uRes.xy-.5; float vg=1.-uPost.w*smoothstep(.28,.86,length(u*vec2(1.08,1.))); c*=vg;
   c=clamp(c,0.,1.); c=1.-exp(-c*1.5); c/=1.-exp(-1.5); c+=(by-.5)*uPost.z*(.35+.65*smoothstep(.0,.25,max(c.r,max(c.g,c.b)))); c=clamp(c,0.,.999);
   vec3 i=floor(c*32.); c=texelFetch(uLut,ivec2(int(i.r)+int(i.b)*32,int(i.g)),0).rgb;

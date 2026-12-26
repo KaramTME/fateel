@@ -16,7 +16,7 @@ function spread(n: number, rx: number, ry: number, e: number) {
   const at = (i: number): [number, number] => { const a = Math.PI / 2 + (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return [rx * Math.sign(c) * Math.abs(c) ** (2 / e), ry * Math.sign(s) * Math.abs(s) ** (2 / e)]; };
   for (let i = 0; i <= N; i++) { pts.push(at(i)); if (i) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
   const out: [number, number][] = [];
-  for (let k = 0, i = 0; k < n; k++) { const goal = (k / n) * len[N]; while (len[i] < goal) i++; out.push(pts[i]); }
+  for (let k = 0, i = 0; k < n; k++) { const goal = (k / n) * len[N]; while (len[i] < goal) i++; const a = pts[Math.max(0, i - 1)], b = pts[i], u = i ? (goal - len[i - 1]) / (len[i] - len[i - 1] || 1) : 0; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
   return out;
 }
 /** summed overlap of seat boxes (creature + platform + name plate below) */
