@@ -102,7 +102,14 @@ export class Engine {
     const L = this.L!, s = id ? L.seats.find((q) => q.id === id) : null;
     if (!s) {
       if (this.state?.mode === 'results') { const w = L.seats.find((q) => q.tall) ?? L.seats[0]; return w ? [clamp(w.x + 74, 40, L.W - 34), w.y + 4, 92, true] : [L.cx, L.cy, 40, false]; }
-      return [L.cx, L.cy + 6, 34, false];
+      // nobody holds it: rest near the middle, wherever it hides no face and no name
+      const f = this.state!.safe, x0 = f.left / L.P + 34, x1 = L.W - f.right / L.P - 34, y0 = f.top / L.P + 40, y1 = L.H - f.bottom / L.P - 30; let low = 1e9, rx = L.cx, ry = L.cy - 28;
+      for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
+        const x = clamp(L.cx + i * 14, Math.min(x0, x1), Math.max(x0, x1)), y = clamp(L.cy - 28 + j * 12, Math.min(y0, y1), Math.max(y0, y1)), r = 32; let c = Math.hypot(x - L.cx, y - L.cy + 28) * 3;
+        for (const q of L.seats) { const t = topOf(q), ox = Math.min(x + r, q.x + 30) - Math.max(x - r, q.x - 30), oy = Math.min(y + 24, t) - Math.max(y - 44, t - 60), lx = Math.min(x + r, q.x + 34) - Math.max(x - r, q.x - 34), ly = Math.min(y + 24, baseOf(q) + L.label) - Math.max(y - 44, baseOf(q)); if (ox > 0 && oy > 0) c += ox * oy; if (lx > 0 && ly > 0) c += lx * ly * 0.8; }
+        if (c < low) { low = c; rx = x; ry = y; }
+      }
+      return [Math.round(rx), Math.round(ry + 34), 34, false];
     }
     const head = topOf(s) - 34, vx = L.cx - s.x, vy = L.cy - 26 - head, vl = Math.hypot(vx, vy) || 1, ux = vx / vl, uy = vy / vl; let best = 1e9, bx = s.x, by = head - 62;
     const cands: [number, number][] = [[0, -62], [48, -50], [-48, -50], [66, -26], [-66, -26], [72, 2], [-72, 2], [64, 34], [-64, 34], [ux * 72, uy * 66 - 12], [ux * 84, uy * 74 - 16], [ux * 70, uy * 60 - 30], [ux * 96, uy * 84 - 8]];
