@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 .cache/
 knowledge/build/
@@ -8,3 +8,4 @@ data/
 .env.*
 !.env.example
 .DS_Store
+dump.rdb
