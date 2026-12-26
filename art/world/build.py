@@ -1,4 +1,4 @@
-"""Builds client/public/art/world*.png + world.json. `python3 art/world/build.py [props|floor|all]`"""
+"""Builds client/public/art/world*.webp, floor*.webp, caustics.webp + world.json. `python3 art/world/build.py [props|floor|all]`"""
 import sys, os, json, math, random, numpy as np
 from PIL import Image
 from sculpt import *; from pix import *; import pix
@@ -204,9 +204,9 @@ def pack(W=1024):
         else: pos.append((0, y)); free.append([w, y, h]); y += h
     H = (y + 3) // 4 * 4; A = np.zeros((H, W, 4), np.uint8); N = np.zeros((H, W, 3), np.float32); E = np.zeros((H, W, 3), np.uint8); an = {}
     for f, (x, y) in zip(fr, pos): h, w = f[2].shape[:2]; A[y:y+h, x:x+w] = f[2]; N[y:y+h, x:x+w] = f[3]; E[y:y+h, x:x+w] = f[4]; an.setdefault(f[0], {})[f[1]] = [x, y, w, h, int(f[5]), int(f[6])]
-    save8(OUT + 'world.png', A); save8(OUT + 'world_n.png', normals(N)); save8(OUT + 'world_e.png', E)
-    import hashlib; ver = hashlib.md5(b''.join(open(OUT + f, 'rb').read() for f in ('world.png', 'world_n.png', 'world_e.png', 'floor.png', 'floor_n.png', 'caustics.png'))).hexdigest()[:8]
-    J = {'v': ver, 'sheet': {'image': 'world.png', 'n': 'world_n.png', 'e': 'world_e.png', 'w': W, 'h': H}, 'anims': {k: {'fps': SP[k][3], 'frames': [v[i] for i in sorted(v)]} for k, v in an.items()}}
+    save8(OUT + 'world.webp', A); save8(OUT + 'world_n.webp', normals(N)); save8(OUT + 'world_e.webp', E)
+    import hashlib; ver = hashlib.md5(b''.join(open(OUT + f, 'rb').read() for f in ('world.webp', 'world_n.webp', 'world_e.webp', 'floor.webp', 'floor_n.webp', 'caustics.webp'))).hexdigest()[:8]
+    J = {'v': ver, 'sheet': {'image': 'world.webp', 'n': 'world_n.webp', 'e': 'world_e.webp', 'w': W, 'h': H}, 'anims': {k: {'fps': SP[k][3], 'frames': [v[i] for i in sorted(v)]} for k, v in an.items()}}
     json.dump(J, open(OUT + 'world.json', 'w'), separators=(',', ':')); print('world', W, H, len(fr))
 def caustics(S=128):
     """real caustics: photons refracted through a periodic wave surface, accumulated on a tile"""
@@ -217,11 +217,11 @@ def caustics(S=128):
         if k < 1.5: continue
         a = 7.5 / k ** 1.25; p = np.cos((X * kx + Y * ky) / S * 6.2832 + r.uniform(0, 6.28)); dx += a * kx / k * p; dy += a * ky / k * p
     acc = np.histogram2d(((Y + dy) % S).ravel(), ((X + dx) % S).ravel(), bins=S, range=[[0, S], [0, S]])[0]; acc = acc / acc.mean(); v = np.clip((acc - .55) / 3.4, 0, 1) ** .7
-    Image.fromarray((v * 15).round().astype(np.uint8) * 17).save(OUT + 'caustics.png', optimize=True)
+    Image.fromarray((v * 15).round().astype(np.uint8) * 17).convert('RGB').save(OUT + 'caustics.webp', lossless=True, quality=100, method=6)
 def build_floor():
     raw = np.concatenate([np.fromfile(T + f, np.float32) for f in ('fa.raw', 'fb.raw')]); raw.tofile(T + 'full.raw'); o, n, e = pix.floor(T + 'full.raw', 960); q = e.max(-1) > 0; o[q] = e[q]
-    a = np.dstack([o, np.where(q, 0, 255)]).astype(np.uint8); a = np.dstack([o, np.full(q.shape, 255)]).astype(np.uint8)[..., :3]; save8(OUT + 'floor.png', a); nn = normals(n); nn[..., 2] = np.where(q, 255, 0); save8(OUT + 'floor_n.png', nn)
-    if os.path.exists(OUT + 'world.json'): import hashlib; J = json.load(open(OUT + 'world.json')); J['v'] = hashlib.md5(open(OUT + 'floor.png', 'rb').read()).hexdigest()[:8] + J.get('v', '')[:4]; json.dump(J, open(OUT + 'world.json', 'w'), separators=(',', ':'))
+    a = np.dstack([o, np.where(q, 0, 255)]).astype(np.uint8); a = np.dstack([o, np.full(q.shape, 255)]).astype(np.uint8)[..., :3]; save8(OUT + 'floor.webp', a); nn = normals(n); nn[..., 2] = np.where(q, 255, 0); save8(OUT + 'floor_n.webp', nn)
+    if os.path.exists(OUT + 'world.json'): import hashlib; J = json.load(open(OUT + 'world.json')); J['v'] = hashlib.md5(open(OUT + 'floor.webp', 'rb').read()).hexdigest()[:8] + J.get('v', '')[:4]; json.dump(J, open(OUT + 'world.json', 'w'), separators=(',', ':'))
 if __name__ == '__main__':
     w = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if w in ('all', 'floor'): build_floor()

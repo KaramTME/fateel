@@ -24,7 +24,7 @@ def save8(path, rgb, colors=256):
     im = Image.fromarray(rgb.astype(np.uint8)); u = np.unique(rgb.reshape(-1, rgb.shape[-1]), axis=0)
     if len(u) <= 256:
         im = im.quantize(256, method=Image.Quantize.FASTOCTREE if rgb.shape[-1] == 4 else Image.Quantize.MEDIANCUT, dither=0) if False else exact(rgb, u)
-    im.save(path, optimize=True)
+    im = im.convert('RGBA' if rgb.shape[-1] == 4 else 'RGB'); im.save(path, lossless=True, quality=100, method=6, exact=True)
 def exact(rgb, u):
     c = rgb.shape[-1]; k = np.zeros(rgb.shape[:2], np.int64)
     for i in range(c): k = k * 256 + rgb[..., i].astype(np.int64)

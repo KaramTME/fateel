@@ -14,7 +14,7 @@ export class Paint2d implements Painter {
   size(W: number, H: number) { this.canvas.width = W; this.canvas.height = H; this.g.imageSmoothingEnabled = false; }
   render(n: number, shadows: number) {
     const g = this.g, W = this.canvas.width, H = this.canvas.height, hor = this.world.uniforms.uRes[2], d = this.data;
-    const w = g.createLinearGradient(0, 0, 0, hor); w.addColorStop(0, '#050c22'); w.addColorStop(1, '#0a2350'); g.fillStyle = w; g.fillRect(0, 0, W, hor + 1); g.drawImage(this.sea, (W >> 1) - 480, hor);
+    const w = g.createLinearGradient(0, 0, 0, hor); w.addColorStop(0, '#050c22'); w.addColorStop(1, '#0a2350'); g.fillStyle = w; g.fillRect(0, 0, W, hor + 1); g.drawImage(this.sea, (W >> 1) - 480, hor); if (hor + 528 < H) { g.save(); g.translate(0, (hor + 528) * 2); g.scale(1, -1); g.drawImage(this.sea, (W >> 1) - 480, hor); g.restore(); }
     const f = g.createLinearGradient(0, hor, 0, hor + 90); f.addColorStop(0, '#0a2350ff'); f.addColorStop(1, '#0a235000'); g.fillStyle = f; g.fillRect(0, hor, W, 90);
     let shaded = false; const pools = () => { shaded = true; for (let i = 0; i < shadows; i++) { const o = i * FLOATS, s = this.shadowData; g.fillStyle = `rgba(3,8,24,${s[o + 15] * 0.7})`; g.beginPath(); g.ellipse(s[o] + s[o + 2] / 2, s[o + 1] + s[o + 3] / 2, s[o + 2] / 2, s[o + 3] / 2, 0, 0, 7); g.fill(); } };
     for (let i = 0, o = 0; i < n; i++, o += FLOATS) {

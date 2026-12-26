@@ -28,7 +28,7 @@ export async function loadArt(base = '/art/'): Promise<Art> {
       return true;
     } catch { return false; }
   })();
-  const [real] = await Promise.all([crowd, ...([['a0', 'world.png'], ['n0', 'world_n.png'], ['e0', 'world_e.png'], ['floor', 'floor.png'], ['floorN', 'floor_n.png']] as const).map(async ([k, f]) => { tex[k] = await bitmap(base + f + wv); }), bitmap(base + 'caustics.png' + wv, true, true).then((t) => { tex.caus = t; })]);
+  const [real] = await Promise.all([crowd, ...([['a0', 'world.webp'], ['n0', 'world_n.webp'], ['e0', 'world_e.webp'], ['floor', 'floor.webp'], ['floorN', 'floor_n.webp']] as const).map(async ([k, f]) => { tex[k] = await bitmap(base + f + wv); }), bitmap(base + 'caustics.webp' + wv, true, true).then((t) => { tex.caus = t; })]);
   for (const [k, v] of Object.entries(w.anims)) anims.set(k, { tex: 0, fps: v.fps, loop: true, frames: v.frames });
   if (!real) { tex.a1 = tex.a0; tex.n1 = tex.n0; tex.e1 = tex.e0; }
   return { anims, tex, real };
