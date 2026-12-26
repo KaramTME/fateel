@@ -22,7 +22,7 @@ function ring(n: number, w: number, h: number, safe: StageState['safe']): SeatLa
 export function World() {
   const { room, typing, phaseEndsAt } = useStore(); void phaseEndsAt;
   const [me] = useProfile(), host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null), els = useRef(new Map<string, HTMLElement>()), seats = useRef<SeatLayout[]>([]);
-  const [happy, setHappy] = useState<Record<string, number>>({}), [marks, setMarks] = useState<Mark[]>([]), [faces, setFaces] = useState<{ id: number; player: string; face: number }[]>([]), [plain, setPlain] = useState(false), [safe, setSafe] = useState({ top: 0, bottom: 0, left: 0, right: 0 }), [idleHolder, setIdleHolder] = useState(0), [tiny, setTiny] = useState(false), [vast, setVast] = useState(false), [flat, setFlat] = useState(false);
+  const [happy, setHappy] = useState<Record<string, number>>({}), [marks, setMarks] = useState<Mark[]>([]), [faces, setFaces] = useState<{ id: number; player: string; face: number }[]>([]), [plain, setPlain] = useState(false), [safe, setSafe] = useState({ top: 0, bottom: 0, left: 0, right: 0 }), [idleHolder, setIdleHolder] = useState(0), [tiny, setTiny] = useState(false), [vast, setVast] = useState(0), [flat, setFlat] = useState(false);
 
   const mode: StageState['mode'] = !room ? 'home' : room.phase === 'lobby' ? 'lobby' : room.phase === 'results' ? 'results' : 'game';
   useEffect(() => { if (room || reducedMotion()) return; const t = setInterval(() => setIdleHolder((n) => n + 1), 4600); return () => clearInterval(t); }, [!room]);
@@ -58,7 +58,7 @@ export function World() {
   const fallback = () => { if (!host.current || stage.current) return; const list = latest.current.players; seats.current = ring(list.length, host.current.clientWidth, host.current.clientHeight, latest.current.safe).map((s, i) => ({ ...s, id: list[i].id })); place(); };
 
   useEffect(() => {
-    const H = host.current!; let off = false; const measure = () => setSafe((o) => { const n = measureEdges(H); setFlat(H.clientHeight - n.top - n.bottom < 260); setVast(H.clientWidth - n.left - n.right > 1050 && H.clientHeight > 760); setTiny(H.clientWidth < 560 || H.clientHeight - n.top - n.bottom < 360); return (Object.keys(n) as (keyof typeof n)[]).every((k) => Math.abs(n[k] - o[k]) < 1) ? o : n; });
+    const H = host.current!; let off = false; const measure = () => setSafe((o) => { const n = measureEdges(H); setFlat(H.clientHeight - n.top - n.bottom < 260); setVast(H.clientHeight < 760 ? 0 : H.clientWidth - n.left - n.right > 1500 ? 10 : H.clientWidth - n.left - n.right > 1050 ? 8 : 0); setTiny(H.clientWidth < 560 || H.clientHeight - n.top - n.bottom < 360); return (Object.keys(n) as (keyof typeof n)[]).every((k) => Math.abs(n[k] - o[k]) < 1) ? o : n; });
     let queued = 0; const later = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(() => { measure(); fallback(); }); };
     const stopEdges = onEdges(later), ro = new ResizeObserver(later); ro.observe(H); later();
     const canvas = H.querySelector<HTMLDivElement>('.world-canvas')!, load = engine['./stage/index.ts'];
@@ -88,14 +88,14 @@ export function World() {
   }, []);
 
   const tag = (id: string) => (el: HTMLElement | null) => { if (el) els.current.set(id, el); else els.current.delete(id); };
-  const crowd = state.players.length > 6, big = vast && state.players.length <= 8;
+  const crowd = state.players.length > 6, big = state.players.length <= vast, quiet = mode === 'results' && tiny; // on a phone the ranking below already names everyone
   return (
     <div className={`world m-${mode}${tiny ? ' tiny' : ''}${crowd ? ' crowd' : ''}${big ? ' big' : ''}${flat ? ' flat' : ''}`} ref={host}>
       <div className="world-canvas" aria-hidden="true" />
       <div className="tags">
         {!room && me.name.trim() && <div className="tag" ref={tag('me')}><div className="plate me"><bdi className="nm">{me.name}</bdi></div></div>}
         {plain && !room && state.players.map((p) => <div key={p.id} className="tag" ref={p.id === 'me' && me.name.trim() ? undefined : tag(p.id)}><Pix className="body" anim={`${p.avatar}/${p.mood}`} scale={1} /></div>)}
-        {room && room.players.filter((p) => !p.spectator).map((p) => {
+        {room && room.players.filter((p) => !p.spectator && (!quiet || p.id === state.winner || p.id === room.you)).map((p) => {
           const holding = p.id === room.holder && (room.phase === 'play' || room.phase === 'intro'), heard = typing[p.id];
           return (
             <div key={p.id} className="tag" ref={tag(p.id)} style={{ zIndex: holding ? 3 : p.id === room.you ? 2 : 1 }}>
